@@ -20,7 +20,7 @@ export default async function DashboardPage() {
   const displayName = session.user.name || session.user.email || "LYM 用户";
   const roleNames = { founder: "创始人 / 最高权限", admin: "平台管理员", member: tierNames[membershipTier || "daily"], user: "普通用户" } as const;
   const roleDescriptions = {
-    founder: "创始人工作区。可查看平台管理入口、运营信息与风险审批事项；敏感处置仍须由你明确审批。",
+    founder: "创始人完整工作区：永久享有全部会员用户权益，同时拥有最高级别平台管理功能。涉及风险处置的敏感操作仍须经过明确审批并留存审计。",
     admin: "管理员工作区。仅开放已授权的管理功能，不能更改创始人权限或审批自己的操作。",
     member: "会员工作区。会员权益由服务器核验；会员身份不附带管理员权限。",
     user: "普通用户工作区。可使用当前已开放的基础服务，并查看会员方案。",
@@ -36,16 +36,16 @@ export default async function DashboardPage() {
       <div className="eyebrow">LYM GLOBAL / PERSONAL WORKSPACE</div>
       <h1>欢迎回来，<em>{displayName}</em></h1>
       <p>{roleDescriptions[role]}</p>
-      <div className="dashboard-status"><span className="status-dot" />身份已验证 <span>·</span> {roleNames[role]} <span>·</span> 登录状态有效期按账户安全策略管理</div>
+      <div className="dashboard-status"><span className="status-dot" />身份已验证 <span>·</span> {roleNames[role]} {role === "founder" && <><span>·</span> 永久会员权益：已包含</>} <span>·</span> 登录状态有效期按账户安全策略管理</div>
     </section>
     <section className="dashboard-content">
       <div className="dashboard-section-title"><div><div className="eyebrow">ONE LOGIN, CONNECTED WORKSPACE</div><h2>功能导航</h2></div><span>点击已开放功能直接进入</span></div>
       <div className="dashboard-grid">
-        {role === "founder" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ROOT</div><h3>创始人管理控制台</h3><p>平台运营、用户管理、管理员授权与审计记录。</p><Link href="/admin">进入最高管理控制台 ↗</Link></article>}
+        {role === "founder" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ROOT</div><h3>创始人完整控制台</h3><p>永久会员全部权益 + 最高级别管理员功能：平台运营、用户管理、管理员任免与审计记录。</p><Link href="/admin">进入最高管理控制台 ↗</Link></article>}
         {role === "admin" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ADMIN</div><h3>管理员工作台</h3><p>进入已授权的运营管理区域，所有操作均留存审计。</p><Link href="/admin">进入管理控制台 ↗</Link></article>}
         <article className="dashboard-card"><div className="dashboard-card-number">ACCOUNT</div><h3>账户资料</h3><p>查看当前登录账户与身份状态。</p><span>{displayName}</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">ADS</div><h3>广告合作申请</h3><p>提交首页横幅、精选展示卡或品牌赞助位申请。</p><Link href="/advertise">打开广告合作 ↗</Link></article>
-        <article className="dashboard-card"><div className="dashboard-card-number">MEMBERSHIP</div><h3>会员中心</h3><p>查看等级、价格、权益差异与会员规则。</p><Link href="/#membership">查看会员方案 ↗</Link></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">MEMBERSHIP</div><h3>会员中心</h3><p>{role === "founder" ? "创始人永久享有全部会员等级权益，无需购买或续费。" : "查看等级、价格、权益差异与会员规则。"}</p><Link href="/#membership">查看会员方案 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">RISK & SECURITY</div><h3>安全与风险规则</h3><p>风险处置须有证据、审计与独立复核；平台冻结须经创始人明确批准。</p><span>规则说明</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">MARKET</div><h3>行情与市场中心</h3><p>行情聚合与市场分析模块正在开发，开放前不会显示为可交易服务。</p><span>研发中 · 暂未开放</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">P2P / CHAT</div><h3>点对点交易与加密聊天</h3><p>交易撮合、端到端加密聊天及纠纷流程仍在开发与合规验收中。</p><span>研发中 · 真实资金交易关闭</span></article>
