@@ -27,8 +27,8 @@ export const auth = betterAuth({
         const email = ctx.body?.email;
         if (typeof email === "string" && email.length <= 320) {
           const account = await pool.query('SELECT status FROM "user" WHERE lower(email)=lower($1) LIMIT 1', [email]);
-          if (account.rows[0]?.status === "deleted") {
-            throw new APIError("FORBIDDEN", { message: "此账号已被停用，无法登录。" });
+          if (["deleted", "suspended"].includes(account.rows[0]?.status)) {
+            throw new APIError("FORBIDDEN", { message: "此账号已被冻结或停用，无法登录。" });
           }
         }
         return;
