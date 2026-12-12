@@ -9,15 +9,6 @@ export async function resolveAccountRole(userId: string): Promise<{
   role: AccountRole;
   membershipTier: MembershipTier | null;
 }> {
-  if (getUniqueFounderUserId() === userId) {
-    return { role: "founder", membershipTier: "lifetime" };
-  }
-
-  const adminIds = (process.env.ADMIN_USER_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
-  if (adminIds.includes(userId)) {
-    return { role: "admin", membershipTier: null };
-  }
-
   const pool = getPool();
   const [userResult, profileResult, membershipResult] = await Promise.all([
     pool.query('SELECT role,status FROM "user" WHERE id=$1 LIMIT 1', [userId]),
@@ -30,10 +21,17 @@ export async function resolveAccountRole(userId: string): Promise<{
 
   const user = userResult.rows[0];
   const profile = profileResult.rows[0];
-  if (user?.status === "deleted" || profile?.status === "deleted" || user?.status === "suspended" || profile?.status === "suspended") {
+  // Suspension/deletion always overrides environment allowlists and cached entitlements.
+  if (user?.status !== "active" || profile?.status === "suspended" || profile?.status === "deleted") {
     return { role: "user", membershipTier: null };
   }
-  if (user?.role === "admin" || (profile?.role === "admin" && profile?.status === "active")) {
+
+  if (getUniqueFounderUserId() === userId) {
+    return { role: "founder", membershipTier: "lifetime" };
+  }
+
+  const adminIds = (process.env.ADMIN_USER_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
+  if (adminIds.includes(userId) || user?.role === "admin" || (profile?.role === "admin" && profile?.status === "active")) {
     return { role: "admin", membershipTier: null };
   }
 
