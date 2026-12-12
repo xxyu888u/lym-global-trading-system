@@ -16,6 +16,21 @@ export default function AuthPanel() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
+  async function signInWithGoogle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/",
+      });
+      if (result.error) throw new Error(result.error.message || "Google 登录暂不可用");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Google 登录暂不可用，请稍后再试。");
+      setBusy(false);
+    }
+  }
+
   async function sendCode(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -81,11 +96,14 @@ export default function AuthPanel() {
     <main className="wrap form-wrap auth-wrap">
       <div className="eyebrow">LYM GLOBAL / 安全账户入口</div>
       <h1>{mode === "sign-in" ? <>欢迎<em>回来。</em></> : <>加入<em>LYM。</em></>}</h1>
-      <p className="admin-intro">一个入口完成登录或注册。支持全球手机号（含国家区号）与邮箱验证码。</p>
+      <p className="admin-intro">一个入口完成登录或注册。支持 Google、全球手机号（含国家区号）与邮箱验证码。</p>
       <div className="auth-tabs" role="tablist" aria-label="登录或注册">
         <button type="button" role="tab" aria-selected={mode === "sign-in"} className={mode === "sign-in" ? "active" : ""} onClick={() => { setMode("sign-in"); setSent(false); setCode(""); setMessage(""); }}>登录</button>
         <button type="button" role="tab" aria-selected={mode === "sign-up"} className={mode === "sign-up" ? "active" : ""} onClick={() => { setMode("sign-up"); setSent(false); setCode(""); setMessage(""); }}>注册</button>
       </div>
+      <button className="button secondary" type="button" onClick={signInWithGoogle} disabled={busy} style={{ width: "100%", marginBottom: 16 }}>
+        {busy ? "正在连接…" : "使用 Google 账号继续"}
+      </button>
       <div className="auth-tabs" role="tablist" aria-label="验证方式">
         <button type="button" role="tab" aria-selected={channel === "email"} className={channel === "email" ? "active" : ""} onClick={() => resetChannel("email")}>邮箱</button>
         <button type="button" role="tab" aria-selected={channel === "phone"} className={channel === "phone" ? "active" : ""} onClick={() => resetChannel("phone")}>手机号</button>
