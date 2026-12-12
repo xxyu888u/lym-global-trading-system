@@ -6,45 +6,68 @@ import { resolveAccountRole } from "@/lib/account-role";
 import LogoutButton from "./logout-button";
 
 const tierNames = { daily: "每日会员", monthly: "月度会员", yearly: "年度会员", lifetime: "永久会员" } as const;
+const plans = [
+  { name: "每日会员", price: "$50", period: "/天", detail: "短期体验会员权益" },
+  { name: "月度会员", price: "$250", period: "/月", detail: "适合持续使用" },
+  { name: "年度会员", price: "$888", period: "/年", detail: "长期使用方案" },
+  { name: "永久会员", price: "$2,000", period: "一次性", detail: "永久会员资格，按正式条款执行" },
+];
 
 export default async function DashboardPage() {
   const session = await auth.api.getSession({ headers: headers() });
   if (!session?.user) redirect("/auth?next=/dashboard");
   const { role, membershipTier } = await resolveAccountRole(session.user.id);
   const displayName = session.user.name || session.user.email || "LYM 用户";
-  const roleNames = { founder: "创始人 / ROOT OWNER", admin: "平台管理员", member: tierNames[membershipTier || "daily"], user: "普通用户" } as const;
+  const roleNames = { founder: "创始人 / 最高权限", admin: "平台管理员", member: tierNames[membershipTier || "daily"], user: "普通用户" } as const;
   const roleDescriptions = {
-    founder: "最高权限工作区。可查看运营管理、安全风险报告、权限与审计信息；敏感处置仍按创始人审批流程执行。",
-    admin: "管理员工作区。仅开放已授权的管理功能，不能更改创始人权限或自行批准自己的操作。",
-    member: "会员工作区。会员权益以服务器核验的有效订阅为准，会员身份不附带管理权限。",
-    user: "普通用户工作区。可使用当前已开放的基础平台功能，并查看会员服务。",
+    founder: "创始人工作区。可查看平台管理入口、运营信息与风险审批事项；敏感处置仍须由你明确审批。",
+    admin: "管理员工作区。仅开放已授权的管理功能，不能更改创始人权限或审批自己的操作。",
+    member: "会员工作区。会员权益由服务器核验；会员身份不附带管理员权限。",
+    user: "普通用户工作区。可使用当前已开放的基础服务，并查看会员方案。",
   } as const;
 
   return <main className="dashboard-page">
     <header className="dashboard-header">
       <Link className="brand" href="/">LYM<span>全球交易系统</span></Link>
+      <nav className="workspace-nav"><Link href="/dashboard">工作台</Link><Link href="/#services">平台功能</Link><Link href="/#membership">会员价格</Link><Link href="/advertise">广告合作</Link></nav>
       <div className="dashboard-header-actions"><span className="dashboard-user">{displayName}</span><LogoutButton /></div>
     </header>
     <section className="dashboard-hero">
       <div className="eyebrow">LYM GLOBAL / PERSONAL WORKSPACE</div>
       <h1>欢迎回来，<em>{displayName}</em></h1>
       <p>{roleDescriptions[role]}</p>
-      <div className="dashboard-status"><span className="status-dot" />身份已验证 <span>·</span> {roleNames[role]}</div>
+      <div className="dashboard-status"><span className="status-dot" />身份已验证 <span>·</span> {roleNames[role]} <span>·</span> 登录状态有效期按账户安全策略管理</div>
     </section>
     <section className="dashboard-content">
-      <div className="dashboard-section-title"><div><div className="eyebrow">YOUR WORKSPACE</div><h2>{role === "founder" ? "创始人控制中心" : role === "admin" ? "管理员工作台" : role === "member" ? "会员工作台" : "普通用户工作台"}</h2></div><span>LYM GLOBAL</span></div>
+      <div className="dashboard-section-title"><div><div className="eyebrow">ONE LOGIN, CONNECTED WORKSPACE</div><h2>功能导航</h2></div><span>点击已开放功能直接进入</span></div>
       <div className="dashboard-grid">
-        {role === "founder" && <>
-          <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ROOT</div><h3>创始人管理控制台</h3><p>查看平台运营、用户管理、管理员权限和审计记录。</p><Link href="/admin">进入最高管理控制台 ↗</Link></article>
-          <article className="dashboard-card"><div className="dashboard-card-number">RISK</div><h3>风险审批中心</h3><p>风险案件与冻结建议应先上报创始人，未经明确批准不得执行平台自主冻结。</p><span>风险审批模块尚在建设</span></article>
-        </>}
-        {role === "admin" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ADMIN</div><h3>管理控制台</h3><p>进入已授权的运营管理区域，所有操作均须遵守权限和审计规则。</p><Link href="/admin">进入管理控制台 ↗</Link></article>}
-        {role === "member" && <article className="dashboard-card"><div className="dashboard-card-number">VIP</div><h3>{tierNames[membershipTier || "daily"]}权益</h3><p>当前会员资格已由服务器核验。具体可用功能以已开放的服务为准。</p><Link href="/#membership">查看会员服务 ↗</Link></article>}
-        {role === "user" && <article className="dashboard-card"><div className="dashboard-card-number">BASIC</div><h3>基础账户</h3><p>你当前是普通用户。可查看平台介绍和会员方案，升级权益需完成真实支付并经服务器核验。</p><Link href="/#membership">查看会员方案 ↗</Link></article>}
-        <article className="dashboard-card"><div className="dashboard-card-number">ACCOUNT</div><h3>账户资料</h3><p>当前登录账户：{session.user.email || session.user.id}</p><p>显示名称：{displayName}</p></article>
-        <article className="dashboard-card"><div className="dashboard-card-number">ADS</div><h3>广告合作</h3><p>查看平台广告合作信息并提交展示申请。</p><Link href="/advertise">进入广告合作 ↗</Link></article>
+        {role === "founder" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ROOT</div><h3>创始人管理控制台</h3><p>平台运营、用户管理、管理员授权与审计记录。</p><Link href="/admin">进入最高管理控制台 ↗</Link></article>}
+        {role === "admin" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ADMIN</div><h3>管理员工作台</h3><p>进入已授权的运营管理区域，所有操作均留存审计。</p><Link href="/admin">进入管理控制台 ↗</Link></article>}
+        <article className="dashboard-card"><div className="dashboard-card-number">ACCOUNT</div><h3>账户资料</h3><p>查看当前登录账户与身份状态。</p><span>{displayName}</span></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">ADS</div><h3>广告合作申请</h3><p>提交首页横幅、精选展示卡或品牌赞助位申请。</p><Link href="/advertise">打开广告合作 ↗</Link></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">MEMBERSHIP</div><h3>会员中心</h3><p>查看等级、价格、权益差异与会员规则。</p><Link href="/#membership">查看会员方案 ↗</Link></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">RISK & SECURITY</div><h3>安全与风险规则</h3><p>风险处置须有证据、审计与独立复核；平台冻结须经创始人明确批准。</p><span>规则说明</span></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">MARKET</div><h3>行情与市场中心</h3><p>行情聚合与市场分析模块正在开发，开放前不会显示为可交易服务。</p><span>研发中 · 暂未开放</span></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">P2P / CHAT</div><h3>点对点交易与加密聊天</h3><p>交易撮合、端到端加密聊天及纠纷流程仍在开发与合规验收中。</p><span>研发中 · 真实资金交易关闭</span></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">ASSETS</div><h3>资产与资金中心</h3><p>充值、提现、托管和资金转移功能尚未开放，不会收取未启用的费用。</p><span>安全审计前暂未开放</span></article>
       </div>
     </section>
-    <footer className="dashboard-footer"><Link href="/">LYM 全球交易系统</Link><span>身份服务端核验 · 权限分级 · 操作可追溯</span><Link href="/advertise">广告合作</Link></footer>
+    <section className="dashboard-content membership-section" id="membership">
+      <div className="dashboard-section-title"><div><div className="eyebrow">MEMBERSHIP PLANS</div><h2>会员价格与专属优势</h2></div><span>当前公布价格</span></div>
+      <div className="dashboard-grid membership-grid">{plans.map(plan=><article className="dashboard-card price-card" key={plan.name}><div className="dashboard-card-number">{plan.name}</div><h3>{plan.price}<small>{plan.period}</small></h3><p>{plan.detail}</p><span>会员身份以支付成功及服务器权益记录为准</span></article>)}</div>
+      <div className="membership-compare">
+        <h3>普通用户与会员权益对比</h3>
+        <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>功能与权益</th><th>普通用户</th><th>会员</th></tr></thead><tbody>
+          <tr><td>基础账户与已开放页面</td><td>可用</td><td>可用</td></tr>
+          <tr><td>会员专属身份标识</td><td>无</td><td>规划权益</td></tr>
+          <tr><td>新功能优先体验资格</td><td>按公开开放节奏</td><td>优先邀请体验（规划）</td></tr>
+          <tr><td>会员专属活动与优惠</td><td>不包含</td><td>规划权益</td></tr>
+          <tr><td>专属客服通道</td><td>基础支持</td><td>规划权益，开通后公布服务时间</td></tr>
+          <tr><td>管理员权限、资金冻结或资产处置权</td><td>无</td><td>无，会员不等于管理员</td></tr>
+        </tbody></table></div>
+        <p className="membership-disclaimer">说明：价格沿用平台当前公布方案。会员专属标识、优先体验、活动优惠及专属客服属于规划权益，相关服务正式上线前不会视为已交付。当前尚未接通会员收款与自动开通流程；请勿向个人账户转账购买。会员不保证投资收益，也不代表真实资金交易已开放。</p>
+      </div>
+    </section>
+    <footer className="dashboard-footer"><Link href="/">LYM 全球交易系统</Link><span>单次登录 · 服务端身份核验 · 权限分级 · 操作可追溯</span><Link href="/advertise">广告合作</Link></footer>
   </main>;
 }
