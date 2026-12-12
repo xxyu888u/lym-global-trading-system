@@ -71,7 +71,7 @@ export const auth = betterAuth({
         await sendSmsOtp(phone, code);
       },
       signUpOnVerification: {
-        getTempEmail: (phone) => `${phone.replace(/\\D/g, "")}@phone.lym.invalid`,
+        getTempEmail: (phone) => `${phone.replace(/\D/g, "")}@phone.lym.invalid`,
         getTempName: (phone) => phone,
       },
     }),
