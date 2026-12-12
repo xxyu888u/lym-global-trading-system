@@ -12,9 +12,10 @@ export async function POST(req:NextRequest){
  let raw:unknown=null;
  try{raw=JSON.parse(rawBody)}catch{return NextResponse.json({error:"Please check the submitted fields."},{status:400})}
  if(!raw || typeof raw!=="object" || Array.isArray(raw))return NextResponse.json({error:"Please check the submitted fields."},{status:400});
+ const data=raw as Record<string,unknown>;
  // Honeypot: silently accept bot submissions without storing them.
- if(typeof raw.website==="string" && raw.website.trim())return NextResponse.json({ok:true},{status:201});
- const parsed=adInquirySchema.safeParse(raw);
+ if(typeof data.website==="string" && data.website.trim())return NextResponse.json({ok:true},{status:201});
+ const parsed=adInquirySchema.safeParse(data);
  if(!parsed.success)return NextResponse.json({error:"Please check the submitted fields."},{status:400});
  const session=await auth.api.getSession({headers:await headers()}).catch(()=>null);
  const {companyName,email,placement,message}=parsed.data;
