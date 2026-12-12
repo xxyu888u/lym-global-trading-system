@@ -15,7 +15,7 @@ export async function hasSuperAdminAccess(): Promise<boolean> {
   return false;
 }
 
-/** An allowlisted administrator must still have an active database account. */
+/** An allowlisted administrator must have an active identity and no blocked profile state. */
 export async function hasAdminAccess(): Promise<boolean> {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
@@ -24,7 +24,8 @@ export async function hasAdminAccess(): Promise<boolean> {
     const result = await getPool().query(
       `SELECT
         (EXISTS (SELECT 1 FROM "user" WHERE id=$1 AND status='active')
-         OR EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND status='active')) AS active,
+         AND NOT EXISTS (SELECT 1 FROM "user" WHERE id=$1 AND status IN ('suspended','deleted'))
+         AND NOT EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND status IN ('suspended','deleted'))) AS active,
         (EXISTS (SELECT 1 FROM "user" WHERE id=$1 AND role='admin' AND status='active')
          OR EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND role='admin' AND status='active')) AS database_admin`,
       [userId]
