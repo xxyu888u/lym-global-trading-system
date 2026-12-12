@@ -1,0 +1,81 @@
+import { betterAuth } from "better-auth";
+import { emailOTP, phoneNumber } from "better-auth/plugins";
+import { nextCookies } from "better-auth/next-js";
+import { Pool } from "pg";
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 5,
+  idleTimeoutMillis: 10_000,
+  connectionTimeoutMillis: 5_000,
+  ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: true } : undefined,
+});
+
+async function sendEmailOtp(email: string, otp: string, purpose: string) {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.RESEND_FROM_EMAIL;
+  if (!apiKey || !from) throw new Error("Email OTP delivery is not configured");
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: [email],
+      subject: "LYM 全球平台安全验证码",
+      text: `你的 LYM ${purpose}验证码为：${otp}。验证码 5 分钟内有效，请勿向任何人透露。`,
+    }),
+  });
+  if (!response.ok) throw new Error("Email OTP provider rejected the request");
+}
+
+async function sendSmsOtp(phone: string, otp: string) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_FROM_NUMBER;
+  if (!sid || !token || !from) throw new Error("SMS OTP delivery is not configured");
+  const credentials = Buffer.from(`${sid}:${token}`).toString("base64");
+  const body = new URLSearchParams({ To: phone, From: from, Body: `LYM 安全验证码：${otp}。5 分钟内有效，请勿向任何人透露。` });
+  const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${credentials}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  if (!response.ok) throw new Error("SMS OTP provider rejected the request");
+}
+
+export const auth = betterAuth({
+  appName: "LYM Global",
+  database: pool,
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: ["https://lym-global-trading-system.vercel.app", "https://*.vercel.app"],
+  emailAndPassword: { enabled: false },
+  rateLimit: { enabled: true, window: 60, max: 10, storage: "database" },
+  session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 12 },
+  plugins: [
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 300,
+      allowedAttempts: 3,
+      storeOTP: "encrypted",
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendEmailOtp(email, otp, type);
+      },
+    }),
+    phoneNumber({
+      otpLength: 6,
+      expiresIn: 300,
+      allowedAttempts: 3,
+      storeOTP: "encrypted",
+      requireVerification: true,
+      async sendOTP({ phoneNumber: phone, code }) {
+        await sendSmsOtp(phone, code);
+      },
+      signUpOnVerification: {
+        getTempEmail: (phone) => `${phone.replace(/\\D/g, "")}@phone.lym.invalid`,
+        getTempName: (phone) => phone,
+      },
+    }),
+    nextCookies(),
+  ],
+});
