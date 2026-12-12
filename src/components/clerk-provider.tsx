@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ClerkProvider } from "@clerk/nextjs";
 
-// Public-first launch: do not initialize Clerk globally.
-// Authentication is isolated to its own routes while credentials are configured.
 export function AuthProvider({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return <ClerkProvider>{children}</ClerkProvider>;
 }
