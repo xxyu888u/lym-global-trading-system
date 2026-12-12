@@ -4,7 +4,7 @@ import { hasAdminAccess } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  if (!hasAdminAccess(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const status = request.nextUrl.searchParams.get("status");
     const allowed = ["pending", "approved", "rejected"];
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  if (!hasAdminAccess(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.id) || !["approved", "rejected"].includes(body.status)) {
     return NextResponse.json({ error: "Invalid review request" }, { status: 400 });
