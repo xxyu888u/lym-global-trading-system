@@ -23,6 +23,16 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 72 },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-in/email") {
+        const email = ctx.body?.email;
+        if (typeof email === "string" && email.length <= 320) {
+          const account = await pool.query('SELECT status FROM "user" WHERE lower(email)=lower($1) LIMIT 1', [email]);
+          if (account.rows[0]?.status === "deleted") {
+            throw new APIError("FORBIDDEN", { message: "此账号已被停用，无法登录。" });
+          }
+        }
+        return;
+      }
       if (ctx.path !== "/sign-up/email") return;
       const password = ctx.body?.password;
       if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12,72}$/.test(password)) {
