@@ -3,40 +3,46 @@ import Link from "next/link";
 const features = [
   ["01", "全球品牌曝光", "面向全球访客展示品牌、产品与服务，逐步建立跨地区的数字展示入口。"],
   ["02", "广告位与推广", "提供首页横幅、精选展示卡与品牌赞助位，广告申请经审核后方可发布。"],
-  ["03", "会员服务", "规划免费会员与付费会员服务，具体权益、价格及付款方式将在正式开放前明确公示。"],
+  ["03", "会员服务", "提供免费账户与分级会员方案，会员价格及权益公开展示。"],
   ["04", "账户与隐私", "支持账户安全、权限分级与必要的操作审计；不承诺无法实现的绝对匿名或绝对安全。"],
   ["05", "平台运营", "逐步建设广告申请管理、会员管理、收入报表及运营数据面板。"],
   ["06", "智能交易研发", "持续研发 AI 市场分析与交易辅助能力；真实资金交易须通过独立安全、合规与审计验收后才会开放。"],
 ];
 
+const plans = [
+  { name: "每日会员", price: "$50", period: "/天", detail: "适合短期体验会员服务", code: "DAILY" },
+  { name: "月度会员", price: "$250", period: "/月", detail: "按月使用会员服务", code: "MONTHLY" },
+  { name: "年度会员", price: "$888", period: "/年", detail: "全年会员服务", code: "YEARLY" },
+  { name: "永久会员", price: "$2,000", period: "一次性", detail: "永久会员资格（以服务条款为准）", code: "LIFETIME" },
+];
+
 export default function Home() {
   return <main>
     <nav className="nav wrap">
-      <Link className="brand" href="/">LYM<span>全球平台</span></Link>
+      <Link className="brand" href="/">LYM<span>全球交易系统</span></Link>
       <div className="navlinks"><a href="#services">平台服务</a><a href="#membership">会员服务</a><a href="#advertise">广告合作</a></div>
       <div className="navlinks"><Link className="nav-auth nav-auth-primary" href="/auth">登录 / 注册</Link></div>
     </nav>
     <section className="hero wrap">
-      <div className="eyebrow">LYM GLOBAL · 全球数字平台</div>
-      <h1>连接全球机会，<br/><em>让价值被更多人看见。</em></h1>
-      <p className="lead">LYM 致力于打造集品牌展示、广告合作、会员服务与智能技术研发于一体的全球数字平台。先建设稳定、透明、可持续运营的服务，再逐步开放更多功能。</p>
-      <div className="actions"><Link className="button primary" href="/auth">登录后进入平台</Link><a className="button secondary" href="#advertise">了解广告合作</a></div>
-      <div className="hero-foot"><span>LYM GLOBAL 全球平台</span><span>安全优先 · 逐步开放</span></div>
+      <div className="eyebrow">LYM GLOBAL TRADING SYSTEM</div>
+      <h1>连接全球市场，<br/><em>洞察每一次机会。</em></h1>
+      <p className="lead">LYM 全球交易系统致力于整合全球数字资产行情、DEX 交易辅助、AI 智能分析与个人资产管理。安全优先，逐步开放。</p>
+      <div className="actions"><Link className="button primary" href="/auth">登录 / 注册</Link><a className="button secondary" href="#advertise">广告招商</a></div>
+      <div className="hero-foot"><span>LYM GLOBAL TRADING SYSTEM</span><span>绝对匿名 · 绝对安全 · 绝对私密（平台目标）</span></div>
     </section>
     <section id="services" className="section wrap">
-      <div className="section-head"><div><div className="eyebrow">平台服务</div><h2>一个平台，<br/><em>多种增长机会。</em></h2></div><p>以广告业务和平台服务作为首阶段重点，建立清晰的申请、审核、展示与统计流程。所有尚未上线的功能都会明确标示，不把规划中的能力当作已完成服务。</p></div>
+      <div className="section-head"><div><div className="eyebrow">平台服务</div><h2>一个平台，<br/><em>连接全球交易机会。</em></h2></div><p>行情、交易辅助、AI 分析与资产中心将分阶段开放。未上线功能不会标示为已经可用。</p></div>
       <div className="feature-grid">{features.map(([n,t,d])=><article className="feature" key={n}><div className="number">{n}</div><h3>{t}</h3><p>{d}</p></article>)}</div>
     </section>
     <section id="membership" className="section wrap">
-      <div className="section-head"><div><div className="eyebrow">会员服务</div><h2>按需求选择，<br/><em>权益清楚透明。</em></h2></div><p>会员体系正在规划中。正式收费前将公开价格、服务范围、续费与取消规则；目前不会向用户收取未公布的会员费用。</p></div>
+      <div className="section-head"><div><div className="eyebrow">会员服务</div><h2>选择适合你的<br/><em>会员方案。</em></h2></div><p>以下为公布的会员定价。具体功能权益、支付渠道、退款与续费规则将在正式收款前明确展示。当前页面展示价格不代表支付功能已经开通。</p></div>
       <div className="feature-grid">
-        <article className="feature"><div className="number">免费方案</div><h3>基础会员</h3><p>浏览平台公开内容与广告合作信息。注册及账户功能以实际开放状态为准。</p></article>
-        <article className="feature"><div className="number">进阶方案</div><h3>高级会员</h3><p>高级功能与具体权益尚待确定，开放前会清楚展示费用与服务条款。</p></article>
-        <article className="feature"><div className="number">企业合作</div><h3>品牌合作</h3><p>为企业与品牌提供广告展示申请及合作洽谈入口，所有广告内容均须审核。</p></article>
+        {plans.map(plan=><article className="feature" key={plan.code}><div className="number">{plan.name}</div><h3>{plan.price}<span style={{fontSize:14,color:"var(--muted)"}}>{plan.period}</span></h3><p>{plan.detail}</p><Link className="button secondary" href="/auth">登录后查看会员服务</Link></article>)}
       </div>
+      <p className="admin-intro" style={{marginTop:24}}>免费用户可使用有限的基础功能。会员权限须在支付成功并经服务器核验后开通；每日、月度及年度会员到期后按规则恢复基础权限。</p>
     </section>
     <section id="advertise" className="ad-section"><div className="wrap ad-inner"><div><div className="eyebrow">广告与商业合作</div><h2>让品牌走向世界，<br/><em>让合作创造价值。</em></h2><p>可申请首页横幅、精选展示卡与品牌赞助位。提交申请不代表自动通过，平台会审核广告内容与合作信息。</p><Link className="button primary" href="/auth">登录后提交广告申请 ↗</Link></div><div className="ad-preview"><div className="preview-label">广告展示位置</div><div className="slot large"><span>01 / 首页</span><strong>首页横幅广告位</strong></div><div className="slot-row"><div className="slot"><span>02 / 精选</span><strong>精选展示卡</strong></div><div className="slot"><span>03 / 合作</span><strong>品牌赞助专区</strong></div></div></div></div></section>
-    <section className="section wrap"><div className="section-head"><div><div className="eyebrow">安全与规则</div><h2>权限清晰，<br/><em>记录可追溯。</em></h2></div><p>管理员权限独立授权，普通账户不会自动获得管理权限。涉及账户限制、资金或争议的操作必须有合法依据、复核流程与完整记录。平台不会提供任意没收用户资产的功能。</p></div></section>
-    <footer className="footer wrap"><Link className="brand" href="/">LYM<span>全球平台</span></Link><span>© {new Date().getFullYear()} LYM Global 版权所有</span><span>广告与会员服务以正式公布条款为准</span></footer>
+    <section className="section wrap"><div className="section-head"><div><div className="eyebrow">安全与规则</div><h2>权限清晰，<br/><em>记录可追溯。</em></h2></div><p>管理员权限独立授权，普通账户不会自动获得管理员权限。涉及账户限制、资金或争议的操作必须有合法依据、复核流程与完整记录。真实资金交易仅在完成安全、合规与独立审计后开放。</p></div></section>
+    <footer className="footer wrap"><Link className="brand" href="/">LYM<span>全球交易系统</span></Link><span>© {new Date().getFullYear()} LYM Global 版权所有</span><span>会员服务以正式公布条款为准</span></footer>
   </main>;
 }
