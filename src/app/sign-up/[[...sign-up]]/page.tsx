@@ -1,10 +1,17 @@
+import { SignUp } from "@clerk/nextjs";
+import { Suspense } from "react";
 import Link from "next/link";
+
 export default function SignUpPage() {
-  return <main className="wrap form-wrap">
-    <div className="eyebrow">LYM 全球平台 / 账户</div>
-    <h1>创建<em>账户。</em></h1>
-    <p className="admin-intro">平台计划同时支持邮箱与手机号注册。认证服务完成验证后开放注册，目前尚不能创建真实账户。</p>
-    <div className="notice">我们不会要求你在聊天或非官方渠道发送密码、验证码或密钥。</div>
-    <p><Link href="/sign-in">已有账户？登录说明</Link> · <Link href="/">返回平台首页</Link></p>
-  </main>;
+  return (
+    <main className="wrap form-wrap">
+      <div className="eyebrow">LYM 全球平台 / 创建账户</div>
+      <h1>加入<em>LYM。</em></h1>
+      <p className="admin-intro">可使用邮箱或手机号码注册。请完成验证码验证，确保账户由你本人控制。</p>
+      <Suspense fallback={<div className="notice">正在加载安全注册组件…</div>}>
+        <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" />
+      </Suspense>
+      <p><Link href="/sign-in">已有账户？登录</Link> · <Link href="/">返回平台首页</Link></p>
+    </main>
+  );
 }
