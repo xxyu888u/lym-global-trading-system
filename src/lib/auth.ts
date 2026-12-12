@@ -14,7 +14,7 @@ const pool = new Pool({
 async function sendEmailOtp(email: string, otp: string, purpose: string) {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !from) throw new Error("Email OTP delivery is not configured");
+  if (!apiKey || !from) throw new Error("邮箱验证码服务尚未配置：请先接入邮件服务并设置发件地址。");
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -22,7 +22,7 @@ async function sendEmailOtp(email: string, otp: string, purpose: string) {
       from,
       to: [email],
       subject: "LYM 全球平台安全验证码",
-      text: `你的 LYM ${purpose}验证码为：${otp}。验证码 5 分钟内有效，请勿向任何人透露。`,
+      text: `LYM 全球平台\n\n你的${purpose === "sign-in" ? "登录" : "账户"}验证码：${otp}\n\n验证码 5 分钟内有效。请勿向任何人透露。若非本人操作，请忽略此邮件。`,\n      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;color:#172033"><h2 style="margin:0 0 18px">LYM 全球平台</h2><p>你的${purpose === "sign-in" ? "登录" : "账户"}验证码是：</p><div style="margin:24px 0;padding:18px;background:#f2f5f9;border-radius:12px;text-align:center;font-size:34px;font-weight:700;letter-spacing:10px;color:#14213d">${otp}</div><p>验证码 <strong>5 分钟</strong>内有效，请勿向任何人透露。</p><p style="color:#687386;font-size:13px">若非本人操作，请忽略此邮件。</p></div>`,
     }),
   });
   if (!response.ok) throw new Error("Email OTP provider rejected the request");
