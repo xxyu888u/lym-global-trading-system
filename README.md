@@ -1,35 +1,64 @@
-# LYM Global Platform
+# LYM Global Trading System
 
-A global-facing advertising and community platform MVP.
+LYM is a Next.js platform MVP with Better Auth, PostgreSQL, founder/admin controls, membership entitlements, and advertising inquiry workflows.
 
-## Implemented
-- Responsive public landing page and advertising inquiry flow
-- Server-side Zod validation and PostgreSQL persistence
-- Audit events for inquiry submissions and reviews
-- Admin-only inquiry review API and aggregate overview API, protected by a server-side bearer token
-- Baseline HTTP security response headers
-- Database foundations for member profiles, roles, and reporting-only revenue entries
-- GitHub Actions build workflow
+## Implemented in the application
 
-## Database
-Apply `db/schema.sql` to PostgreSQL. It is additive and creates the inquiry, audit, member profile, and reporting ledger tables. `member_profiles.auth_subject` is intended to be supplied by a trusted identity provider; this project does not store passwords or issue sessions.
+- Username/password registration and sign-in through Better Auth; passwords are hashed by the auth provider and are never written to application audit logs.
+- Server-side founder and administrator authorization. Founder identity is controlled by the server-only `SUPER_ADMIN_USER_IDS` allowlist; ordinary admin grants cannot create or change founder access.
+- Admin dashboard for member search, membership grants, account suspension/reactivation, administrator appointment/revocation, ad review, overview reporting, and audit history.
+- Membership entitlements are stored as time-bounded server-side records. Founder grants create daily, monthly, yearly, or lifetime entitlements; setting a member to free revokes active entitlements.
+- Suspension revokes existing sessions and blocks subsequent sign-in.
+- Founder-only soft deletion for already suspended non-admin accounts, retaining audit and business references.
+- Advertising inquiry submission and review workflows.
+- Reporting-only revenue aggregates. These are not payment confirmations, user balances, or withdrawable funds.
 
-## Admin API
-Set `ADMIN_API_TOKEN` as a server-side secret with at least 32 characters. Never expose it in browser code, public build variables, logs, or source control.
+## Required database migration
 
-- `GET /api/admin/ads?status=pending|approved|rejected` lists at most 100 inquiries.
-- `PATCH /api/admin/ads` accepts `{ "id": "<uuid>", "status": "approved" | "rejected" }` and records an audit event.
-- `GET /api/admin/overview` returns member/inquiry counts and reporting-ledger aggregates.
+Before using founder soft deletion in production, apply:
 
-All endpoints require `Authorization: Bearer <ADMIN_API_TOKEN>`. No admin browser UI is enabled until a real authenticated session and role-based authorization layer are implemented.
+```sql
+-- db/migrations/20261212_allow_soft_deleted_members.sql
+ALTER TABLE member_profiles DROP CONSTRAINT IF EXISTS member_profiles_status_check;
+ALTER TABLE member_profiles
+  ADD CONSTRAINT member_profiles_status_check
+  CHECK (status IN ('pending', 'active', 'suspended', 'deleted'));
+```
 
-## Revenue and financial safety
-`revenue_entries` is a reporting ledger only. It does not collect money, process payments, hold funds, calculate user balances, or enable withdrawals. Never treat an entry as proof of settlement without reconciliation against a trusted payment provider and accounting records.
+The migration was tested on an isolated Neon temporary branch. It has **not** been applied to the production database. Until it is applied, the soft-delete endpoint may return a database error.
 
-## Local setup
-1. Copy `.env.example` to `.env.local`; configure `DATABASE_URL` and a strong `ADMIN_API_TOKEN`.
-2. Apply `db/schema.sql` to PostgreSQL.
-3. Run `npm install`, then `npm run dev`.
+The current Neon database also contains `membership_entitlements`; the membership API now writes and revokes those entitlement rows so the dashboard's entitlement resolver can enforce expiry.
 
-## Not enabled
-Self-service registration, password authentication, member sessions, paid advertising checkout, deposits, withdrawals, custody, and trading are not enabled. Before enabling these, complete identity/security design, authorization review, privacy and legal review for each operating jurisdiction, monitoring, backups, incident response, and independent security testing.
+## Not implemented / not enabled
+
+The following are not complete and must not be represented as live features:
+
+- Real-money spot/DEX trading, order routing, execution, settlement, or automated trading.
+- Custody, user balances, deposits, withdrawals, transfers, or freezing funds.
+- Payment-provider checkout, verified payment webhooks, automatic paid membership activation, refunds, or chargebacks.
+- P2P order matching, dispute handling, or end-to-end encrypted chat.
+- Production market-data feeds, price alerts, and portfolio valuation.
+- A complete risk-case workflow with evidence review and founder approval.
+
+No real funds should be accepted, held, transferred, or traded through this application. Live financial services require a confirmed operating jurisdiction and legal entity, applicable licenses/registrations, a vetted execution/custody/payment architecture, independent security review, operational monitoring, incident response, and reconciliation controls. These are release gates, not optional later enhancements.
+
+## Non-negotiable transaction safety rules
+
+- No agent or service may approve its own action.
+- No trading when evidence is insufficient or data sources conflict.
+- No trading without complete, tamper-evident logs.
+- Any tool/provider failure halts trading; do not retry indefinitely.
+- All live trading remains disabled until the required legal, security, operational, and independent review gates have passed.
+
+## Environment
+
+Configure server-only values in Vercel encrypted environment variables:
+
+- `DATABASE_URL`
+- `BETTER_AUTH_SECRET`
+- `BETTER_AUTH_URL`
+- `SUPER_ADMIN_USER_IDS`
+- `ADMIN_USER_IDS` (optional)
+- Email/SMS provider credentials only when the corresponding delivery feature is implemented and tested.
+
+Never commit secrets or expose them through `NEXT_PUBLIC_*` variables.
