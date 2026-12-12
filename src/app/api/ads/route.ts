@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {NextRequest,NextResponse} from "next/server";
 import {headers} from "next/headers";
 import {auth} from "@/lib/auth";
@@ -9,24 +10,45 @@ export async function POST(req:NextRequest){
  const size=Number(req.headers.get("content-length")||0);
  if(size>12000)return NextResponse.json({error:"Request too large"},{status:413});
  const raw=await req.json().catch(()=>null);
- if(!raw || typeof raw!=="object")return NextResponse.json({error:"Please check the submitted fields."},{status:400});
+ if(!raw || typeof raw!=="object" || Array.isArray(raw))return NextResponse.json({error:"Please check the submitted fields."},{status:400});
  // Honeypot: silently accept bot submissions without storing them.
  if(typeof raw.website==="string" && raw.website.trim())return NextResponse.json({ok:true},{status:201});
  const parsed=adInquirySchema.safeParse(raw);
  if(!parsed.success)return NextResponse.json({error:"Please check the submitted fields."},{status:400});
  const session=await auth.api.getSession({headers:await headers()}).catch(()=>null);
+ const {companyName,email,placement,message}=parsed.data;
+ const ip=(req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown").trim().slice(0,128);
+ const fingerprint=createHash("sha256").update(ip+"|"+email.toLowerCase()).digest("hex");
+ const client=await getPool().connect();
  try{
-  const{companyName,email,placement,message}=parsed.data;
-  const db=getPool();
-  const result=await db.query(
+  await client.query("BEGIN");
+  const rate=await client.query(
+   `INSERT INTO ad_submission_limits(fingerprint,window_started_at,submission_count,updated_at)
+    VALUES($1,NOW(),1,NOW())
+    ON CONFLICT(fingerprint) DO UPDATE SET
+      submission_count=CASE WHEN ad_submission_limits.window_started_at < NOW()-INTERVAL '1 hour' THEN 1 ELSE ad_submission_limits.submission_count+1 END,
+      window_started_at=CASE WHEN ad_submission_limits.window_started_at < NOW()-INTERVAL '1 hour' THEN NOW() ELSE ad_submission_limits.window_started_at END,
+      updated_at=NOW()
+    RETURNING submission_count`,
+   [fingerprint]
+  );
+  if(Number(rate.rows[0]?.submission_count)>5){
+   await client.query("ROLLBACK");
+   return NextResponse.json({error:"提交次数过多，请一小时后再试。"} ,{status:429,headers:{"Retry-After":"3600"}});
+  }
+  const result=await client.query(
    "INSERT INTO ad_inquiries(user_id,company_name,contact_email,placement,message) VALUES($1,$2,$3,$4,$5) RETURNING id",
    [session?.user?.id??null,companyName,email,placement,message]
   );
-  await db.query(
+  await client.query(
    "INSERT INTO audit_events(actor_user_id,event_type,subject_id,metadata,actor_type) VALUES($1,$2,$3,$4,$5)",
    [session?.user?.id??null,"ad_inquiry.created",String(result.rows[0].id),JSON.stringify({placement}),session?.user?.id?"user":"anonymous"]
   );
+  await client.query("COMMIT");
   return NextResponse.json({ok:true,id:result.rows[0].id},{status:201});
- }catch{return NextResponse.json({error:"Service temporarily unavailable."},{status:503});}
+ }catch{
+  await client.query("ROLLBACK").catch(()=>undefined);
+  return NextResponse.json({error:"Service temporarily unavailable."},{status:503});
+ }finally{client.release();}
 }
 export async function GET(){return NextResponse.json({error:"Not found"},{status:404});}
