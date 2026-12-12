@@ -26,22 +26,22 @@ export default function Home() {
     <section className="hero wrap">
       <div className="eyebrow">LYM GLOBAL TRADING SYSTEM</div>
       <h1>连接全球市场，<br/><em>洞察每一次机会。</em></h1>
-      <p className="lead">LYM 全球交易系统致力于整合全球数字资产行情、DEX 交易辅助、AI 智能分析与个人资产管理。安全优先，逐步开放。</p>
-      <div className="actions"><Link className="button primary" href="/auth">登录 / 注册</Link><a className="button secondary" href="#advertise">广告招商</a></div>
-      <div className="hero-foot"><span>LYM GLOBAL TRADING SYSTEM</span><span>绝对匿名 · 绝对安全 · 绝对私密（平台目标）</span></div>
+      <p className="lead">LYM 全球数字平台提供品牌展示、广告合作、会员服务与市场数据工具。平台功能按阶段开放，实际可用能力以页面说明为准。</p>
+      <div className="actions"><Link className="button primary" href="/auth">登录 / 注册</Link><Link className="button secondary" href="/advertise">申请广告合作</Link></div>
+      <div className="hero-foot"><span>LYM GLOBAL TRADING SYSTEM</span><span>安全优先 · 透明运营 · 逐步开放</span></div>
     </section>
     <section id="services" className="section wrap">
-      <div className="section-head"><div><div className="eyebrow">平台服务</div><h2>一个平台，<br/><em>连接全球交易机会。</em></h2></div><p>行情、交易辅助、AI 分析与资产中心将分阶段开放。未上线功能不会标示为已经可用。</p></div>
+      <div className="section-head"><div><div className="eyebrow">平台服务</div><h2>一个平台，<br/><em>连接全球商业机会。</em></h2></div><p>行情、交易辅助、AI 分析与资产中心将分阶段开放。未上线功能不会标示为已经可用。</p></div>
       <div className="feature-grid">{features.map(([n,t,d])=><article className="feature" key={n}><div className="number">{n}</div><h3>{t}</h3><p>{d}</p></article>)}</div>
     </section>
     <section id="membership" className="section wrap">
-      <div className="section-head"><div><div className="eyebrow">会员服务</div><h2>选择适合你的<br/><em>会员方案。</em></h2></div><p>以下为公布的会员定价。具体功能权益、支付渠道、退款与续费规则将在正式收款前明确展示。当前页面展示价格不代表支付功能已经开通。</p></div>
+      <div className="section-head"><div><div className="eyebrow">会员服务</div><h2>选择适合你的<br/><em>会员方案。</em></h2></div><p>以下为公布的会员定价。购买前应先查看具体权益、支付方式、退款与续费规则。当前页面展示价格不代表支付功能已经开通。</p></div>
       <div className="feature-grid">
         {plans.map(plan=><article className="feature" key={plan.code}><div className="number">{plan.name}</div><h3>{plan.price}<span style={{fontSize:14,color:"var(--muted)"}}>{plan.period}</span></h3><p>{plan.detail}</p><Link className="button secondary" href="/auth">登录后查看会员服务</Link></article>)}
       </div>
-      <p className="admin-intro" style={{marginTop:24}}>免费用户可使用有限的基础功能。会员权限须在支付成功并经服务器核验后开通；每日、月度及年度会员到期后按规则恢复基础权限。</p>
+      <p className="admin-intro" style={{marginTop:24}}>免费用户可使用有限的基础功能。会员权限须在支付成功并经服务器核验后开通；目前请勿将页面标价理解为已开通在线收款。</p>
     </section>
-    <section id="advertise" className="ad-section"><div className="wrap ad-inner"><div><div className="eyebrow">广告与商业合作</div><h2>让品牌走向世界，<br/><em>让合作创造价值。</em></h2><p>可申请首页横幅、精选展示卡与品牌赞助位。提交申请不代表自动通过，平台会审核广告内容与合作信息。</p><Link className="button primary" href="/auth">登录后提交广告申请 ↗</Link></div><div className="ad-preview"><div className="preview-label">广告展示位置</div><div className="slot large"><span>01 / 首页</span><strong>首页横幅广告位</strong></div><div className="slot-row"><div className="slot"><span>02 / 精选</span><strong>精选展示卡</strong></div><div className="slot"><span>03 / 合作</span><strong>品牌赞助专区</strong></div></div></div></div></section>
+    <section id="advertise" className="ad-section"><div className="wrap ad-inner"><div><div className="eyebrow">广告与商业合作</div><h2>让品牌走向世界，<br/><em>让合作创造价值。</em></h2><p>申请首页横幅、精选展示卡与品牌赞助位。无需先注册账号，提交需求后由平台审核并联系报价。</p><Link className="button primary" href="/advertise">免费申请广告合作 ↗</Link></div><div className="ad-preview"><div className="preview-label">广告展示位置</div><div className="slot large"><span>01 / 首页</span><strong>首页横幅广告位</strong></div><div className="slot-row"><div className="slot"><span>02 / 精选</span><strong>精选展示卡</strong></div><div className="slot"><span>03 / 合作</span><strong>品牌赞助专区</strong></div></div></div></div></section>
     <section className="section wrap"><div className="section-head"><div><div className="eyebrow">安全与规则</div><h2>权限清晰，<br/><em>记录可追溯。</em></h2></div><p>管理员权限独立授权，普通账户不会自动获得管理员权限。涉及账户限制、资金或争议的操作必须有合法依据、复核流程与完整记录。真实资金交易仅在完成安全、合规与独立审计后开放。</p></div></section>
     <footer className="footer wrap"><Link className="brand" href="/">LYM<span>全球交易系统</span></Link><span>© {new Date().getFullYear()} LYM Global 版权所有</span><span>会员服务以正式公布条款为准</span></footer>
   </main>;
