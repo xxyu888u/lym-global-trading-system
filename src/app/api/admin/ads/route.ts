@@ -14,7 +14,7 @@ export async function PATCH(request: NextRequest) {
  if (!(await hasAdminAccess())) return NextResponse.json({error:"Unauthorized"},{status:401});
  const session=await auth.api.getSession({headers:headers()}); if(!session?.user?.id) return NextResponse.json({error:"Unauthorized"},{status:401});
  const body=await request.json().catch(()=>null);
- if(!body||typeof body.id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.id)||!["approved","rejected"].includes(body.status)) return NextResponse.json({error:"Invalid review request"},{status:400});
+ if(!body||!(typeof body.id==="string"||typeof body.id==="number")||!/^\\d{1,18}$/.test(String(body.id))||!Number.isSafeInteger(Number(body.id))||Number(body.id)<=0||!["approved","rejected"].includes(body.status)) return NextResponse.json({error:"Invalid review request"},{status:400});
  const client=await getPool().connect();
  try { await client.query("BEGIN"); const updated=await client.query("UPDATE ad_inquiries SET status=$1,reviewed_at=NOW() WHERE id=$2 AND status='pending' RETURNING id,status",[body.status,body.id]);
  if(!updated.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"Inquiry not found or already reviewed"},{status:409});}
