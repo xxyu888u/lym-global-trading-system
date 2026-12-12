@@ -23,10 +23,15 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 72 },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === "/sign-in/email") {
-        const email = ctx.body?.email;
-        if (typeof email === "string" && email.length <= 320) {
-          const account = await pool.query('SELECT status FROM "user" WHERE lower(email)=lower($1) LIMIT 1', [email]);
+      // Enforce account status for BOTH supported login identifiers. Checking only
+      // email sign-in would let a suspended account bypass the gate via username.
+      if (ctx.path === "/sign-in/email" || ctx.path === "/sign-in/username") {
+        const identifier = ctx.path === "/sign-in/email" ? ctx.body?.email : ctx.body?.username;
+        if (typeof identifier === "string" && identifier.length <= 320) {
+          const account = await pool.query(
+            'SELECT status FROM "user" WHERE lower(email)=lower($1) OR lower(COALESCE(username, \'\'))=lower($1) LIMIT 1',
+            [identifier]
+          );
           if (["deleted", "suspended"].includes(account.rows[0]?.status)) {
             throw new APIError("FORBIDDEN", { message: "此账号已被冻结或停用，无法登录。" });
           }
