@@ -66,7 +66,6 @@ export const auth = betterAuth({
       otpLength: 6,
       expiresIn: 300,
       allowedAttempts: 3,
-      storeOTP: "encrypted",
       requireVerification: true,
       async sendOTP({ phoneNumber: phone, code }) {
         await sendSmsOtp(phone, code);
