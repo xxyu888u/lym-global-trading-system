@@ -41,7 +41,8 @@ export async function PATCH(request: NextRequest) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body.id !== "string" || body.id.length < 1 || body.id.length > 128) return NextResponse.json({ error: "Invalid member update" }, { status: 400 });
-  const isStatusChange = ["active", "suspended"].includes(body.status);
+  if (body.status === "suspended") return NextResponse.json({ error: "账号冻结必须先提交风险证据，并由创始人独立审批；此接口不直接冻结账号。" }, { status: 409 });
+  const isStatusChange = body.status === "active";
   const isTierChange = ["free", "daily", "monthly", "yearly", "lifetime"].includes(body.membershipTier);
   if (!isStatusChange && !isTierChange) return NextResponse.json({ error: "Invalid member update" }, { status: 400 });
   if (body.id === session.user.id) return NextResponse.json({ error: "不能修改当前创始人账号" }, { status: 403 });
