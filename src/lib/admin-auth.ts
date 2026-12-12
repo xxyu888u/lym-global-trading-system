@@ -6,28 +6,32 @@ function idsFromEnv(name: string): string[] {
   return (process.env[name] || "").split(",").map((v) => v.trim()).filter(Boolean);
 }
 
-/** Founder authority is disabled: no account can receive founder/super-admin privileges. */
+/** Founder authority remains disabled until a verified, unique account is explicitly assigned. */
 export function getUniqueFounderUserId(): string | null {
   return null;
 }
 
-/** Founder/super-admin privileges have been revoked platform-wide. */
 export async function hasSuperAdminAccess(): Promise<boolean> {
   return false;
 }
 
-/** Admin access is limited to separately authorized ordinary administrators. */
+/** An allowlisted administrator must still have an active database account. */
 export async function hasAdminAccess(): Promise<boolean> {
   const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
   if (!userId) return false;
-  if (idsFromEnv("ADMIN_USER_IDS").includes(userId)) return true;
   try {
     const result = await getPool().query(
-      "SELECT 1 WHERE EXISTS (SELECT 1 FROM \"user\" WHERE id=$1 AND role='admin' AND status='active') OR EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND role='admin' AND status='active') LIMIT 1",
+      `SELECT
+        (EXISTS (SELECT 1 FROM "user" WHERE id=$1 AND status='active')
+         OR EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND status='active')) AS active,
+        (EXISTS (SELECT 1 FROM "user" WHERE id=$1 AND role='admin' AND status='active')
+         OR EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND role='admin' AND status='active')) AS database_admin`,
       [userId]
     );
-    return Boolean(result.rowCount);
+    const row = result.rows[0];
+    if (!row?.active) return false;
+    return idsFromEnv("ADMIN_USER_IDS").includes(userId) || Boolean(row.database_admin);
   } catch {
     return false;
   }
