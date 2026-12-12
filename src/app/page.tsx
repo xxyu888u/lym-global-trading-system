@@ -14,13 +14,13 @@ export default function Home() {
     <nav className="nav wrap">
       <Link className="brand" href="/">LYM<span>全球平台</span></Link>
       <div className="navlinks"><a href="#services">平台服务</a><a href="#membership">会员服务</a><a href="#advertise">广告合作</a></div>
-      <div className="navlinks"><Link href="/sign-in">登录</Link><Link className="nav-auth nav-auth-primary" href="/sign-up">立即注册</Link></div>
+      <div className="navlinks"><Link className="nav-auth nav-auth-primary" href="/auth">登录 / 注册</Link></div>
     </nav>
     <section className="hero wrap">
       <div className="eyebrow">LYM GLOBAL · 全球数字平台</div>
       <h1>连接全球机会，<br/><em>让价值被更多人看见。</em></h1>
       <p className="lead">LYM 致力于打造集品牌展示、广告合作、会员服务与智能技术研发于一体的全球数字平台。先建设稳定、透明、可持续运营的服务，再逐步开放更多功能。</p>
-      <div className="actions"><a className="button primary" href="#advertise">申请广告合作</a><Link className="button secondary" href="/sign-up">创建账户</Link></div>
+      <div className="actions"><Link className="button primary" href="/auth">登录后进入平台</Link><a className="button secondary" href="#advertise">了解广告合作</a></div>
       <div className="hero-foot"><span>LYM GLOBAL 全球平台</span><span>安全优先 · 逐步开放</span></div>
     </section>
     <section id="services" className="section wrap">
@@ -35,7 +35,7 @@ export default function Home() {
         <article className="feature"><div className="number">企业合作</div><h3>品牌合作</h3><p>为企业与品牌提供广告展示申请及合作洽谈入口，所有广告内容均须审核。</p></article>
       </div>
     </section>
-    <section id="advertise" className="ad-section"><div className="wrap ad-inner"><div><div className="eyebrow">广告与商业合作</div><h2>让品牌走向世界，<br/><em>让合作创造价值。</em></h2><p>可申请首页横幅、精选展示卡与品牌赞助位。提交申请不代表自动通过，平台会审核广告内容与合作信息。</p><Link className="button primary" href="/advertise">提交广告申请 ↗</Link></div><div className="ad-preview"><div className="preview-label">广告展示位置</div><div className="slot large"><span>01 / 首页</span><strong>首页横幅广告位</strong></div><div className="slot-row"><div className="slot"><span>02 / 精选</span><strong>精选展示卡</strong></div><div className="slot"><span>03 / 合作</span><strong>品牌赞助专区</strong></div></div></div></div></section>
+    <section id="advertise" className="ad-section"><div className="wrap ad-inner"><div><div className="eyebrow">广告与商业合作</div><h2>让品牌走向世界，<br/><em>让合作创造价值。</em></h2><p>可申请首页横幅、精选展示卡与品牌赞助位。提交申请不代表自动通过，平台会审核广告内容与合作信息。</p><Link className="button primary" href="/auth">登录后提交广告申请 ↗</Link></div><div className="ad-preview"><div className="preview-label">广告展示位置</div><div className="slot large"><span>01 / 首页</span><strong>首页横幅广告位</strong></div><div className="slot-row"><div className="slot"><span>02 / 精选</span><strong>精选展示卡</strong></div><div className="slot"><span>03 / 合作</span><strong>品牌赞助专区</strong></div></div></div></div></section>
     <section className="section wrap"><div className="section-head"><div><div className="eyebrow">安全与规则</div><h2>权限清晰，<br/><em>记录可追溯。</em></h2></div><p>管理员权限独立授权，普通账户不会自动获得管理权限。涉及账户限制、资金或争议的操作必须有合法依据、复核流程与完整记录。平台不会提供任意没收用户资产的功能。</p></div></section>
     <footer className="footer wrap"><Link className="brand" href="/">LYM<span>全球平台</span></Link><span>© {new Date().getFullYear()} LYM Global 版权所有</span><span>广告与会员服务以正式公布条款为准</span></footer>
   </main>;
