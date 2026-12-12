@@ -1,11 +1,13 @@
-import { timingSafeEqual } from "node:crypto";
-import type { NextRequest } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 
-export function hasAdminAccess(request: NextRequest): boolean {
-  const configured = process.env.ADMIN_API_TOKEN;
-  const supplied = request.headers.get("authorization") || "";
-  if (!configured || configured.length < 32 || !supplied.startsWith("Bearer ")) return false;
-  const candidate = supplied.slice(7);
-  if (candidate.length !== configured.length) return false;
-  return timingSafeEqual(Buffer.from(candidate), Buffer.from(configured));
+/** Admin access is deny-by-default and based only on a server-side Clerk user-ID allowlist. */
+export async function hasAdminAccess(): Promise<boolean> {
+  const allowlist = (process.env.ADMIN_CLERK_USER_IDS || "").split(",").map((v) => v.trim()).filter(Boolean);
+  if (!allowlist.length) return false;
+  const { userId } = await auth();
+  return Boolean(userId && allowlist.includes(userId));
+}
+
+export function isAdminAuthConfigured(): boolean {
+  return (process.env.ADMIN_CLERK_USER_IDS || "").split(",").some((v) => v.trim().length > 0);
 }
