@@ -14,8 +14,8 @@ export async function POST(req:NextRequest){
  try{
   const{companyName,email,placement,message}=parsed.data;
   const db=getPool();
-  const result=await db.query("INSERT INTO ad_inquiries(company_name,contact_email,placement,message) VALUES($1,$2,$3,$4) RETURNING id",[companyName,email,placement,message]);
-  await db.query("INSERT INTO audit_events(event_type,subject_id,metadata) VALUES($1,$2,$3)",["ad_inquiry.created",result.rows[0].id,JSON.stringify({placement,userId:session.user.id})]);
+  const result=await db.query("INSERT INTO ad_inquiries(user_id,company_name,contact_email,placement,message) VALUES($1,$2,$3,$4,$5) RETURNING id",[session.user.id,companyName,email,placement,message]);
+  await db.query("INSERT INTO audit_events(actor_user_id,event_type,subject_id,metadata) VALUES($1,$2,$3,$4)",[session.user.id,"ad_inquiry.created",String(result.rows[0].id),JSON.stringify({placement})]);
   return NextResponse.json({ok:true,id:result.rows[0].id},{status:201});
  }catch{return NextResponse.json({error:"Service temporarily unavailable."},{status:503});}
 }
