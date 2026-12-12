@@ -44,6 +44,8 @@ async function sendSmsOtp(phone: string, otp: string) {
   if (!response.ok) throw new Error("SMS OTP provider rejected the request");
 }
 
+const googleOAuthConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
 export const auth = betterAuth({
   appName: "LYM Global",
   database: pool,
@@ -51,6 +53,12 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   trustedOrigins: ["https://lym-global-trading-system.vercel.app", "https://*.vercel.app"],
   emailAndPassword: { enabled: false },
+  socialProviders: googleOAuthConfigured ? {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    },
+  } : {},
   rateLimit: { enabled: true, window: 60, max: 10, storage: "database" },
   session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 12 },
   plugins: [
