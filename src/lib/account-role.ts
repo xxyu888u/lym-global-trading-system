@@ -13,7 +13,7 @@ export async function resolveAccountRole(userId: string): Promise<{
   membershipTier: MembershipTier | null;
 }> {
   if (idsFromEnv("SUPER_ADMIN_USER_IDS").includes(userId)) {
-    return { role: "founder", membershipTier: null };
+    return { role: "founder", membershipTier: "lifetime" };
   }
   if (idsFromEnv("ADMIN_USER_IDS").includes(userId)) {
     return { role: "admin", membershipTier: null };
