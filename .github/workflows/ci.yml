@@ -13,4 +13,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Report dependency audit findings
+        run: |
+          npm audit --json > audit.json || true
+          node -e "try { const a=require('./audit.json'); console.log('NPM_AUDIT_SUMMARY', JSON.stringify(a.metadata?.vulnerabilities)); for (const [name,v] of Object.entries(a.vulnerabilities||{})) console.log('NPM_AUDIT_PACKAGE', JSON.stringify({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==='string'?x:x.title)})); } catch(e) { console.log('NPM_AUDIT_DETAILS_UNAVAILABLE', e.message); }"
       - run: npm run build
