@@ -40,8 +40,19 @@ export const auth = betterAuth({
         return;
       }
       if (ctx.path !== "/sign-up/email") return;
+      const usernameValue = ctx.body?.username;
+      if (typeof usernameValue !== "string" || !/^[A-Za-z0-9_]{3,30}$/.test(usernameValue)) {
+        throw new APIError("BAD_REQUEST", { message: "用户名必须为3至30位字母、数字或下划线。" });
+      }
+      // Better Auth requires an email on its password-signup endpoint. Use a
+      // reserved .invalid address generated server-side for username-only accounts.
+      const normalizedUsername = usernameValue.toLowerCase();
+      ctx.body.email = `${normalizedUsername}@no-email.lym.invalid`;
+      ctx.body.name = typeof ctx.body.name === "string" && ctx.body.name.trim()
+        ? ctx.body.name.trim()
+        : usernameValue;
       const password = ctx.body?.password;
-      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\d)[\x21-\x7E]{12,72}$/.test(password)) {
+      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\\d)[\\x21-\\x7E]{12,72}$/.test(password)) {
         throw new APIError("BAD_REQUEST", { message: "密码必须为12至72位，并同时包含英文字母和数字。" });
       }
     }),
