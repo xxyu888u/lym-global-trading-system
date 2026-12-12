@@ -31,7 +31,7 @@ export async function resolveAccountRole(userId: string): Promise<{
 
   const user = userResult.rows[0];
   const profile = profileResult.rows[0];
-  if (user?.status === "suspended" || profile?.status === "suspended") {
+  if (user?.status === "deleted" || profile?.status === "deleted" || user?.status === "suspended" || profile?.status === "suspended") {
     return { role: "user", membershipTier: null };
   }
   if (user?.role === "admin" || (profile?.role === "admin" && profile?.status === "active")) {
