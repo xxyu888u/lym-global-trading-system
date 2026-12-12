@@ -18,7 +18,7 @@ export default function AuthPanel() {
     event.preventDefault();
     setBusy(true);
     setMessage("");
-    if (!/^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{12}$/.test(password)) {
+    if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12}$/.test(password)) {
       setMessage("密码必须正好12位，并同时包含英文字母和数字。");
       setBusy(false);
       return;
