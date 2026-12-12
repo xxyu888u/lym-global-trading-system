@@ -1,1 +1,2 @@
-export default function Login(){return <main className="wrap form-wrap"><a className="brand" href="/">LYM<span>GLOBAL</span></a><div className="eyebrow" style={{marginTop:55}}>ACCOUNT ACCESS</div><h1>Sign in</h1><p>Account authentication is not enabled in this preview. We will activate it only after secure session management and account recovery are implemented.</p><div className="notice">Sign-in is currently unavailable. No credentials are collected on this page.</div><p><a href="/">← Back to home</a></p></main>}
+import { redirect } from "next/navigation";
+export default function Login(){redirect("/sign-in");}
