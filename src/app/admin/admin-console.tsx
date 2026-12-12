@@ -27,7 +27,22 @@ export default function AdminConsole(){
  return <main className="wrap form-wrap admin-wrap">
  <nav className="admin-nav"><Link className="brand" href="/">LYM<span>全球平台</span></Link><span className="admin-label">管理控制台 · 已授权</span></nav>
  <div className="eyebrow" style={{marginTop:48}}>平台控制中心</div><h1>运营管理<br/><em>控制台。</em></h1>
- <p className="admin-intro">账号冻结与删除、管理员任命、广告审核、收入统计和安全审计。删除仅限创始人对已冻结账号操作，并保留审计及业务记录。</p>
+ <p className="admin-intro">创始人工作区将永久会员权益与平台最高管理、用户管理及授权能力整合在同一控制台。所有管理操作由服务端权限校验并写入审计记录。</p>
+ {admins!==null&&<section className="admin-section" aria-label="创始人永久会员与最高管理权限">
+  <div className="eyebrow">FOUNDER EXCLUSIVE WORKSPACE</div><h2>创始人专属工作区</h2>
+  <div className="admin-stats">
+   <article><small>会员身份</small><strong>永久会员</strong><p className="admin-muted">Lifetime · 永不过期 · 无需续费或购买</p></article>
+   <article><small>会员权益</small><strong>完整会员等级</strong><p className="admin-muted">永久享有平台已开放的会员级别功能；尚在规划的权益会在正式上线后开放，不提前视为已交付。</p></article>
+   <article><small>管理身份</small><strong>创始人 / 最高权限</strong><p className="admin-muted">由服务端唯一创始人白名单确认，普通管理员不能更改或撤销。</p></article>
+  </div>
+  <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>权限模块</th><th>创始人权限</th><th>执行规则</th></tr></thead><tbody>
+   <tr><td>会员功能</td><td>永久享有</td><td>不扣费、不续费、不受会员到期时间限制</td></tr>
+   <tr><td>用户与会员授权</td><td>最高管理</td><td>授予或调整会员等级、冻结与恢复账号</td></tr>
+   <tr><td>管理员授权</td><td>最高管理</td><td>任命或撤销普通管理员；创始人身份不可由后台修改</td></tr>
+   <tr><td>平台运营</td><td>最高管理</td><td>广告审核、运营报表、审计日志与冻结账号删除</td></tr>
+  </tbody></table></div>
+  <p className="admin-muted">说明：创始人永久会员权益与创始人管理权限是两组独立权限，同时在此工作区展示。涉及资金限制或风险处置仍须依照证据、明确审批和完整审计执行；本控制台不会把规划中的功能标记为已上线。</p>
+ </section>}
  <div className="admin-toolbar"><button className="admin-action" onClick={()=>void load()} disabled={!!busy}>刷新数据</button><span className="admin-label">实时读取 · 非托管余额</span></div>
  {error&&<div className="admin-alert error">{error}</div>}{message&&<div className="admin-alert">{message}</div>}
  <section className="admin-section"><h2>运营总览</h2><div className="admin-stats"><article><small>会员总数</small><strong>{total}</strong></article><article><small>待审核广告</small><strong>{o?.advertisingInquiries.find(x=>x.status==="pending")?.count||0}</strong></article><article><small>收入记录数</small><strong>{(o?.revenueReportingOnly||[]).reduce((n,x)=>n+Number(x.entries),0)}</strong></article></div></section>
