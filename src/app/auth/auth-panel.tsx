@@ -8,7 +8,6 @@ type Mode = "sign-in" | "sign-up";
 export default function AuthPanel() {
   const [mode, setMode] = useState<Mode>("sign-in");
   const [username, setUsername] = useState("");
-  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
