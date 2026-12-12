@@ -28,7 +28,7 @@ export default function AuthPanel() {
         ? await authClient.signUp.email({ email: email.trim(), name: name.trim() || username.trim(), username: username.trim(), password })
         : await authClient.signIn.username({ username: username.trim(), password });
       if (result.error) throw new Error(result.error.message || "认证失败");
-      window.location.assign("/");
+      window.location.assign("/dashboard");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "操作失败，请稍后重试。");
     } finally {
