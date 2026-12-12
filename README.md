@@ -25,7 +25,7 @@ ALTER TABLE member_profiles
   CHECK (status IN ('pending', 'active', 'suspended', 'deleted'));
 ```
 
-The migration was tested on an isolated Neon temporary branch. It has **not** been applied to the production database. Until it is applied, the soft-delete endpoint may return a database error.
+The migration was applied to the production Neon database on 2026-12-12. Soft deletion remains founder-only, requires the account to be suspended first, and preserves audit and business references.
 
 The current Neon database also contains `membership_entitlements`; the membership API now writes and revokes those entitlement rows so the dashboard's entitlement resolver can enforce expiry.
 
