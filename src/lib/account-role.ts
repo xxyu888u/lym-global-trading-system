@@ -21,8 +21,8 @@ export async function resolveAccountRole(userId: string): Promise<{
 
   const user = userResult.rows[0];
   const profile = profileResult.rows[0];
-  // Suspension/deletion always overrides environment allowlists and cached entitlements.
-  if (user?.status !== "active" || profile?.status === "suspended" || profile?.status === "deleted") {
+  // A blocked or pending account cannot regain privileges from an env allowlist or entitlement.
+  if (user?.status !== "active" || (profile && profile.status !== "active")) {
     return { role: "user", membershipTier: null };
   }
 
@@ -31,7 +31,7 @@ export async function resolveAccountRole(userId: string): Promise<{
   }
 
   const adminIds = (process.env.ADMIN_USER_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
-  if (adminIds.includes(userId) || user?.role === "admin" || (profile?.role === "admin" && profile?.status === "active")) {
+  if (adminIds.includes(userId) || user?.role === "admin" || profile?.role === "admin") {
     return { role: "admin", membershipTier: null };
   }
 
