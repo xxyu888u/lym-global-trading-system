@@ -14,7 +14,7 @@ export async function hasSuperAdminAccess(): Promise<boolean> {
   return Boolean(session?.user?.id && owners.includes(session.user.id));
 }
 
-/** Admin access is granted to the owner, explicitly allowlisted operators, or active DB admins. */
+/** Admin access is derived from the owner/admin allowlists or active server-side role records. */
 export async function hasAdminAccess(): Promise<boolean> {
   const session = await auth.api.getSession({ headers: headers() });
   const userId = session?.user?.id;
@@ -23,7 +23,7 @@ export async function hasAdminAccess(): Promise<boolean> {
   if (idsFromEnv("ADMIN_USER_IDS").includes(userId)) return true;
   try {
     const result = await getPool().query(
-      "SELECT 1 FROM member_profiles WHERE id=$1 AND role='admin' AND status='active' LIMIT 1",
+      "SELECT 1 WHERE EXISTS (SELECT 1 FROM \"user\" WHERE id=$1 AND role='admin' AND status='active') OR EXISTS (SELECT 1 FROM member_profiles WHERE id=$1 AND role='admin' AND status='active') LIMIT 1",
       [userId]
     );
     return Boolean(result.rowCount);
