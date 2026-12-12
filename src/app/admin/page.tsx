@@ -17,8 +17,8 @@ export default async function Admin() {
       <div className="eyebrow" style={{ marginTop: 58 }}>权限验证</div>
       <h1>管理员<br /><em>专属入口。</em></h1>
       <p className="admin-intro">此区域仅对经过服务端明确授权的管理员开放。普通用户登录不会自动获得管理员权限。</p>
-      <div className="notice admin-warning"><strong>暂未授权访问</strong><span>如需管理权限，请由平台所有者通过安全的服务端授权流程配置。不得仅凭前端按钮或普通登录状态授予权限。</span></div>
-      <p><Link href="/sign-in">前往登录</Link> · <Link href="/">返回平台首页</Link></p>
+      <div className="notice admin-warning"><strong>暂未授权访问</strong><span>管理员身份由平台所有者通过服务端用户 ID 白名单授权；所有权限变更必须留存审计记录。</span></div>
+      <p><Link href="/auth">前往登录</Link> · <Link href="/">返回平台首页</Link></p>
     </main>;
   }
   return <main className="wrap form-wrap admin-wrap">
@@ -26,7 +26,7 @@ export default async function Admin() {
     <div className="eyebrow" style={{ marginTop: 58 }}>平台控制中心</div>
     <h1>运营管理<br /><em>控制台。</em></h1>
     <p className="admin-intro">集中管理平台运营、会员账户、广告审核、收入统计与安全审计。</p>
-    <div className="notice">管理员身份已通过 Clerk 与服务端授权名单验证。</div>
+    <div className="notice">管理员身份已通过 Better Auth 会话与服务端授权名单验证。</div>
     <div className="admin-modules">{modules.map((item) => <article className="admin-module" key={item.number}><div className="admin-module-top"><span>{item.number}</span><small>{item.state}</small></div><h2>{item.title}</h2><p>{item.description}</p></article>)}</div>
     <div className="admin-footer"><span>LYM GLOBAL · 内部运营管理</span><Link href="/">← 返回平台首页</Link></div>
   </main>;
