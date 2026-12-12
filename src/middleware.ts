@@ -1,14 +1,9 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
-// Next.js 14 uses middleware.ts (not proxy.ts).
-// Clerk middleware establishes verified session context; authorization remains
-// enforced inside each protected page and Route Handler.
+// Keep Clerk isolated to restricted account/admin routes. Public marketing
+// pages must remain available even while authentication credentials are repaired.
 export default clerkMiddleware();
 
 export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-    "/__clerk/(.*)",
-  ],
+  matcher: ["/admin/:path*", "/api/admin/:path*", "/__clerk/:path*"],
 };
