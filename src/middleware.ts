@@ -1,9 +1,16 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { getSessionCookie } from "better-auth/cookies";
+import { NextRequest, NextResponse } from "next/server";
 
-// Keep Clerk isolated to restricted account/admin routes. Public marketing
-// pages must remain available even while authentication credentials are repaired.
-export default clerkMiddleware();
+export function middleware(request: NextRequest) {
+  const sessionCookie = getSessionCookie(request);
+  if (!sessionCookie) {
+    const destination = new URL("/auth", request.url);
+    destination.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(destination);
+  }
+  return NextResponse.next();
+}
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*", "/__clerk/:path*"],
+  matcher: ["/admin/:path*", "/dashboard/:path*"],
 };
