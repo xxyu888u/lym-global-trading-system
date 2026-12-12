@@ -20,12 +20,12 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
   trustedOrigins: ["https://lym-global-trading-system.vercel.app", "https://*.vercel.app"],
-  emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 12 },
+  emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 72 },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-up/email") return;
       const password = ctx.body?.password;
-      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12}$/.test(password)) {
+      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12,72}$/.test(password)) {
         throw new APIError("BAD_REQUEST", { message: "密码必须正好12位，并同时包含英文字母和数字。" });
       }
     }),
