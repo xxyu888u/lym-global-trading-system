@@ -24,3 +24,15 @@
 .dashboard-card-number{font-size:10px;letter-spacing:.16em;color:var(--accent)}.dashboard-card h3{font-size:19px;margin:26px 0 8px}.dashboard-card p{font-size:12px;line-height:1.75;color:var(--muted);margin:0 0 22px}.dashboard-card>a{margin-top:auto;color:var(--accent);font-size:11px;font-weight:700}.dashboard-admin-card{border-color:#8b7040}
 .dashboard-footer{display:flex;justify-content:space-between;gap:16px;padding:20px 0 28px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}.dashboard-footer a:first-child{color:var(--accent)}
 @media(max-width:760px){.dashboard-grid{grid-template-columns:1fr}.dashboard-hero{padding-top:56px}.dashboard-section-title{align-items:flex-start;gap:12px}.dashboard-footer{flex-wrap:wrap}.dashboard-header{height:68px}.dashboard-user{max-width:100px}}
+
+/* Workspace navigation and membership comparison */
+.workspace-nav{display:flex;align-items:center;gap:18px;font-size:11px;color:var(--muted)}
+.workspace-nav a:hover{color:var(--accent)}
+.membership-section{border-top:1px solid var(--line)}
+.price-card h3{font-size:32px;margin:22px 0 8px;color:var(--gold)}
+.price-card h3 small{font-size:12px;color:var(--muted);margin-left:5px}
+.price-card>span{font-size:10px;line-height:1.6;color:var(--muted);margin-top:auto}
+.membership-compare{margin-top:28px;border:1px solid var(--line);padding:22px;background:#ffffff04}
+.membership-compare h3{font-size:18px;margin:0 0 18px}
+.membership-disclaimer{font-size:11px;line-height:1.8;color:var(--muted);margin:18px 0 0}
+@media(max-width:850px){.workspace-nav{display:none}}
