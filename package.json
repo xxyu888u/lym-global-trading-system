@@ -9,12 +9,12 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "better-auth": "^1.7.0",
     "next": "14.2.25",
     "pg": "^8.13.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "zod": "^3.24.1",
-    "@clerk/nextjs": "^6.36.5"
+    "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
