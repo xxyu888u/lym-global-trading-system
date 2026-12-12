@@ -47,7 +47,7 @@ export default async function DashboardPage() {
         <article className="dashboard-card"><div className="dashboard-card-number">ADS</div><h3>广告合作申请</h3><p>提交首页横幅、精选展示卡或品牌赞助位申请。</p><Link href="/advertise">打开广告合作 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">MEMBERSHIP</div><h3>会员中心</h3><p>{role === "founder" ? "创始人永久享有全部会员等级权益，无需购买或续费。" : "查看等级、价格、权益差异与会员规则。"}</p><Link href="/#membership">查看会员方案 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">RISK & SECURITY</div><h3>安全与风险规则</h3><p>风险处置须有证据、审计与独立复核；平台冻结须经创始人明确批准。</p><span>规则说明</span></article>
-        <article className="dashboard-card"><div className="dashboard-card-number">MARKET</div><h3>行情与市场中心</h3><p>行情聚合与市场分析模块正在开发，开放前不会显示为可交易服务。</p><span>研发中 · 暂未开放</span></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">MARKET TERMINAL</div><h3>实时行情分析终端</h3><p>连接真实交易所行情，查看实时价格、K线、盘口、成交量与技术指标；数据异常时自动停止分析。</p><Link href="/market">进入实时分析终端 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">P2P / CHAT</div><h3>点对点交易与加密聊天</h3><p>交易撮合、端到端加密聊天及纠纷流程仍在开发与合规验收中。</p><span>研发中 · 真实资金交易关闭</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">ASSETS</div><h3>资产与资金中心</h3><p>充值、提现、托管和资金转移功能尚未开放，不会收取未启用的费用。</p><span>安全审计前暂未开放</span></article>
       </div>
