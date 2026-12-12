@@ -48,9 +48,9 @@ export async function POST(request: NextRequest) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "只能删除已冻结账号；请先完成冻结及审批流程" }, { status: 409 });
     }
-    if (account.role === "admin") {
+    if (account.role !== "member") {
       await client.query("ROLLBACK");
-      return NextResponse.json({ error: "管理员账号受保护，不能通过此功能删除" }, { status: 403 });
+      return NextResponse.json({ error: "管理员及系统角色账号受保护，不能通过此功能删除" }, { status: 403 });
     }
 
     await client.query(

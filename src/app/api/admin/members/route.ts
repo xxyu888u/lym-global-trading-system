@@ -53,16 +53,19 @@ export async function PATCH(request: NextRequest) {
     const current = await client.query("SELECT id,role,status,membership_tier FROM member_profiles WHERE id=$1 FOR UPDATE", [body.id]);
     if (!current.rowCount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Member not found" }, { status: 404 }); }
     const previous = current.rows[0];
-    const protectedIds = (process.env.SUPER_ADMIN_USER_IDS || "").split(",").map(v=>v.trim()).filter(Boolean);
-    if (previous.role === "admin" || protectedIds.includes(body.id)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "管理员及创始人账号受保护" }, { status: 403 }); }
+    const protectedIds = [
+      ...(process.env.SUPER_ADMIN_USER_IDS || "").split(","),
+      ...(process.env.ADMIN_USER_IDS || "").split(","),
+    ].map(v=>v.trim()).filter(Boolean);
+    if (previous.role !== "member" || protectedIds.includes(body.id)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "管理员、创始人及系统账号受保护" }, { status: 403 }); }
 
     if (isStatusChange) {
-      if (previous.status === body.status) { await client.query("COMMIT"); return NextResponse.json({ ok: true, unchanged: true }); }
+      if (previous.status !== "suspended") { await client.query("ROLLBACK"); return NextResponse.json({ error: "只能恢复已冻结账号；待激活或已删除账号不能通过此接口恢复" }, { status: 409 }); }
       await client.query("UPDATE member_profiles SET status=$1,updated_at=NOW() WHERE id=$2", [body.status, body.id]);
       await client.query('UPDATE "user" SET status=$1, "updatedAt"=NOW() WHERE id=$2', [body.status, body.id]);
-      if (body.status === "suspended") await client.query('DELETE FROM "session" WHERE "userId"=$1', [body.id]);
       await client.query("INSERT INTO audit_events(actor_user_id,event_type,subject_id,metadata) VALUES($1,$2,$3,$4)", [session.user.id,"member.status_changed",body.id,JSON.stringify({previous_status:previous.status,new_status:body.status,sessions_revoked:body.status==="suspended"})]);
     } else {
+      if (previous.status !== "active") { await client.query("ROLLBACK"); return NextResponse.json({ error: "只有正常状态的账号可以调整会员等级" }, { status: 409 }); }
       const tier = body.membershipTier as string;
       const existingTier = await client.query(
         "SELECT tier FROM membership_entitlements WHERE user_id=$1 AND status='active' AND starts_at<=NOW() AND (tier='lifetime' OR expires_at>NOW()) ORDER BY created_at DESC LIMIT 1 FOR UPDATE",

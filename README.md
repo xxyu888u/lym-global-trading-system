@@ -10,7 +10,7 @@ LYM is a Next.js platform MVP with Better Auth, PostgreSQL, founder/admin contro
 - Membership entitlements are stored as time-bounded server-side records. Founder grants create daily, monthly, yearly, or lifetime entitlements; setting a member to free revokes active entitlements.
 - Suspension revokes existing sessions and blocks subsequent sign-in.
 - Founder-only soft deletion for already suspended non-admin accounts, retaining audit and business references.
-- Advertising inquiry submission, review, and sales-pipeline workflows.
+- Advertising inquiry submission, review, and sales-pipeline workflows, with hourly per-edge-IP throttling and bounded request bodies.
 - Evidence-based risk reporting with founder-only approval before account suspension; the reporter cannot approve their own case.
 - Reporting-only revenue aggregates. These are not payment confirmations, user balances, or withdrawable funds.
 

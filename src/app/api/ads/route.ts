@@ -7,9 +7,10 @@ import {adInquirySchema} from "@/lib/validation";
 export const runtime="nodejs";
 
 export async function POST(req:NextRequest){
- const size=Number(req.headers.get("content-length")||0);
- if(size>12000)return NextResponse.json({error:"Request too large"},{status:413});
- const raw=await req.json().catch(()=>null);
+ const rawBody=await req.text().catch(()=>"");
+ if(Buffer.byteLength(rawBody,"utf8")>12000)return NextResponse.json({error:"Request too large"},{status:413});
+ let raw:unknown=null;
+ try{raw=JSON.parse(rawBody)}catch{return NextResponse.json({error:"Please check the submitted fields."},{status:400})}
  if(!raw || typeof raw!=="object" || Array.isArray(raw))return NextResponse.json({error:"Please check the submitted fields."},{status:400});
  // Honeypot: silently accept bot submissions without storing them.
  if(typeof raw.website==="string" && raw.website.trim())return NextResponse.json({ok:true},{status:201});
@@ -17,8 +18,9 @@ export async function POST(req:NextRequest){
  if(!parsed.success)return NextResponse.json({error:"Please check the submitted fields."},{status:400});
  const session=await auth.api.getSession({headers:await headers()}).catch(()=>null);
  const {companyName,email,placement,message}=parsed.data;
- const ip=(req.headers.get("x-real-ip")||req.headers.get("x-forwarded-for")?.split(",")[0]||"unknown").trim().slice(0,128);
- const fingerprint=createHash("sha256").update(ip+"|"+email.toLowerCase()).digest("hex");
+ const ip=(req.headers.get("x-real-ip")||"unknown").trim().slice(0,128);
+ // Hash only the trusted edge IP so changing email addresses cannot bypass the hourly limit.
+ const fingerprint=createHash("sha256").update(ip).digest("hex");
  const client=await getPool().connect();
  try{
   await client.query("BEGIN");
