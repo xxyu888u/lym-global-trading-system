@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   if (!(await hasSuperAdminAccess())) {
     return NextResponse.json({ error: "仅创始人可以删除账号" }, { status: 403 });
   }
-  const session = await auth.api.getSession({ headers: headers() });
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await request.json().catch(() => null);

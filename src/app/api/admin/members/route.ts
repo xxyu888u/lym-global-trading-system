@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   if (!(await hasSuperAdminAccess())) return NextResponse.json({ error: "仅创始人可以管理用户状态和会员等级" }, { status: 403 });
-  const session = await auth.api.getSession({ headers: headers() });
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body.id !== "string" || body.id.length < 1 || body.id.length > 128) return NextResponse.json({ error: "Invalid member update" }, { status: 400 });

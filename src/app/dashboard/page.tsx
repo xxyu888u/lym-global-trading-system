@@ -14,7 +14,7 @@ const plans = [
 ];
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({ headers: headers() });
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) redirect("/auth?next=/dashboard");
   const { role, membershipTier } = await resolveAccountRole(session.user.id);
   const displayName = session.user.name || session.user.email || "LYM 用户";

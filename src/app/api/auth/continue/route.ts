@@ -6,7 +6,7 @@ import { resolveAccountRole } from "@/lib/account-role";
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
-  const session = await auth.api.getSession({ headers: headers() });
+  const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) {
     return NextResponse.redirect(new URL("/auth", request.url));
   }

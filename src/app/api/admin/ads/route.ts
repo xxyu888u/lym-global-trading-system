@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 }
 export async function PATCH(request: NextRequest) {
  if (!(await hasAdminAccess())) return NextResponse.json({error:"Unauthorized"},{status:401});
- const session=await auth.api.getSession({headers:headers()}); if(!session?.user?.id) return NextResponse.json({error:"Unauthorized"},{status:401});
+ const session=await auth.api.getSession({headers:await headers()}); if(!session?.user?.id) return NextResponse.json({error:"Unauthorized"},{status:401});
  const body=await request.json().catch(()=>null);
  if(!body||!(typeof body.id==="string"||typeof body.id==="number")||!/^\\d{1,18}$/.test(String(body.id))||!Number.isSafeInteger(Number(body.id))||Number(body.id)<=0||!["approved","rejected"].includes(body.status)) return NextResponse.json({error:"Invalid review request"},{status:400});
  const client=await getPool().connect();

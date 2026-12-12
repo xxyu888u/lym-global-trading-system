@@ -5,7 +5,7 @@ import {getPool} from "@/lib/db";
 import {adInquirySchema} from "@/lib/validation";
 export const runtime="nodejs";
 export async function POST(req:NextRequest){
- const session=await auth.api.getSession({headers:headers()});
+ const session=await auth.api.getSession({headers:await headers()});
  if(!session)return NextResponse.json({error:"Authentication required"},{status:401});
  const size=Number(req.headers.get("content-length")||0);
  if(size>12000)return NextResponse.json({error:"Request too large"},{status:413});

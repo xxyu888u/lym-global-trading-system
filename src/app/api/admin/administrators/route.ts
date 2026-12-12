@@ -15,7 +15,7 @@ export async function GET(){
 
 export async function PATCH(request:NextRequest){
  if(!(await hasSuperAdminAccess())) return NextResponse.json({error:"Forbidden: owner only"},{status:403});
- const session=await auth.api.getSession({headers:headers()});
+ const session=await auth.api.getSession({headers:await headers()});
  if(!session?.user?.id) return NextResponse.json({error:"Unauthorized"},{status:401});
  const body=await request.json().catch(()=>null);
  if(!body||typeof body.id!=="string"||body.id.length<1||body.id.length>128||!["admin","member"].includes(body.status)) return NextResponse.json({error:"Invalid administrator update"},{status:400});

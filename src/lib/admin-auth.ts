@@ -19,13 +19,13 @@ export function getUniqueFounderUserId(): string | null {
 export async function hasSuperAdminAccess(): Promise<boolean> {
   const founderId = getUniqueFounderUserId();
   if (!founderId) return false;
-  const session = await auth.api.getSession({ headers: headers() });
+  const session = await auth.api.getSession({ headers: await headers() });
   return Boolean(session?.user?.id && session.user.id === founderId);
 }
 
 /** Admin access is derived from the unique founder, admin allowlist, or active server-side role records. */
 export async function hasAdminAccess(): Promise<boolean> {
-  const session = await auth.api.getSession({ headers: headers() });
+  const session = await auth.api.getSession({ headers: await headers() });
   const userId = session?.user?.id;
   if (!userId) return false;
   if (getUniqueFounderUserId() === userId) return true;
