@@ -18,8 +18,8 @@ export default function AuthPanel() {
     event.preventDefault();
     setBusy(true);
     setMessage("");
-    if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12}$/.test(password)) {
-      setMessage("密码必须正好12位，并同时包含英文字母和数字。");
+    if (!/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12,72}$/.test(password)) {
+      setMessage("密码需为12–72位，并同时包含英文字母和数字。");
       setBusy(false);
       return;
     }
@@ -28,7 +28,7 @@ export default function AuthPanel() {
         ? await authClient.signUp.email({ email: email.trim(), name: name.trim() || username.trim(), username: username.trim(), password })
         : await authClient.signIn.username({ username: username.trim(), password });
       if (result.error) throw new Error(result.error.message || "认证失败");
-      window.location.assign("/dashboard");
+      window.location.assign("/api/auth/continue");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "操作失败，请稍后重试。");
     } finally {
@@ -40,7 +40,7 @@ export default function AuthPanel() {
     <main className="wrap form-wrap auth-wrap">
       <div className="eyebrow">LYM GLOBAL / 安全账户入口</div>
       <h1>{mode === "sign-in" ? <>欢迎<em>回来。</em></> : <>加入<em>LYM。</em></>}</h1>
-      <p className="admin-intro">使用用户名和12位字母数字混合密码登录。注册需提供邮箱用于账户恢复。</p>
+      <p className="admin-intro">使用12–72位字母数字混合密码登录。注册需提供邮箱用于账户恢复。</p>
       <div className="auth-tabs" role="tablist" aria-label="登录或注册">
         <button type="button" role="tab" aria-selected={mode === "sign-in"} className={mode === "sign-in" ? "active" : ""} onClick={() => { setMode("sign-in"); setMessage(""); }}>登录</button>
         <button type="button" role="tab" aria-selected={mode === "sign-up"} className={mode === "sign-up" ? "active" : ""} onClick={() => { setMode("sign-up"); setMessage(""); }}>注册</button>
@@ -50,7 +50,7 @@ export default function AuthPanel() {
           {mode === "sign-up" && <label>显示名称<input autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="请输入显示名称" maxLength={80} /></label>}
           <label>用户名<input required autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} placeholder="3-30位字母、数字或下划线" minLength={3} maxLength={30} pattern="[A-Za-z0-9_]+" /></label>
           {mode === "sign-up" && <label>邮箱（用于账户恢复）<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" /></label>}
-          <label>密码<input required type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="正好12位，字母＋数字" minLength={12} maxLength={12} pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{12}" /></label>
+          <label>密码<input required type="password" autoComplete={mode === "sign-in" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="12–72位，字母＋数字" minLength={12} maxLength={72} pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{12,72}" /></label>
           <button className="button primary" type="submit" disabled={busy}>{busy ? "请稍候…" : mode === "sign-in" ? "登录" : "创建账户"}</button>
         </form>
         {message && <p className="auth-message" role="status">{message}</p>}
