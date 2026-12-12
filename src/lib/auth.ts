@@ -52,7 +52,7 @@ export const auth = betterAuth({
         ? ctx.body.name.trim()
         : usernameValue;
       const password = ctx.body?.password;
-      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\\d)[\\x21-\\x7E]{12,72}$/.test(password)) {
+      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\d)[\x21-\x7E]{12,72}$/.test(password)) {
         throw new APIError("BAD_REQUEST", { message: "密码必须为12至72位，并同时包含英文字母和数字。" });
       }
     }),
