@@ -25,7 +25,7 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-up/email") return;
       const password = ctx.body?.password;
-      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{12}$/.test(password)) {
+      if (typeof password !== "string" || !/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{12}$/.test(password)) {
         throw new APIError("BAD_REQUEST", { message: "密码必须正好12位，并同时包含英文字母和数字。" });
       }
     }),
