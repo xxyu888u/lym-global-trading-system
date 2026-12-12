@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Show, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 import { Suspense } from "react";
 
 const features=[["Global visibility","Present your brand to a broad, international audience."],["Clear placements","Explore homepage banners, featured cards, and sponsor placements."],["Human review","Every advertising inquiry enters a review workflow before publication."]];
-function AccountControls(){return <Suspense fallback={<div className="navlinks"><Link href="/sign-in">Sign in</Link></div>}><Show when="signed-out"><div className="navlinks"><SignInButton mode="redirect"><button className="nav-auth">Sign in</button></SignInButton><SignUpButton mode="redirect"><button className="nav-auth nav-auth-primary">Create account</button></SignUpButton></div></Show><Show when="signed-in"><div className="navlinks"><Link href="/admin">Admin</Link><UserButton /></div></Show></Suspense>}
+function AccountControls(){return <Suspense fallback={<div className="navlinks"><Link href="/sign-in">Sign in</Link></div>}><SignedOut><div className="navlinks"><SignInButton mode="redirect"><button className="nav-auth">Sign in</button></SignInButton><SignUpButton mode="redirect"><button className="nav-auth nav-auth-primary">Create account</button></SignUpButton></div></SignedOut><SignedIn><div className="navlinks"><Link href="/admin">Admin</Link><UserButton /></div></SignedIn></Suspense>}
 export default function Home(){return <main>
 <nav className="nav wrap"><Link className="brand" href="/">LYM<span>GLOBAL</span></Link><div className="navlinks"><a href="#platform">Platform</a><a href="#advertise">Advertise</a></div><AccountControls/></nav>
 <section className="hero wrap"><div className="eyebrow">INDEPENDENT DIGITAL PLATFORM</div><h1>Make your next move<br/><em>visible to the world.</em></h1><p className="lead">A growing digital destination connecting ideas, communities, and brands through a clear, curated experience.</p><div className="actions"><a className="button primary" href="#advertise">Explore advertising</a><a className="button secondary" href="#platform">Discover LYM</a></div><div className="hero-foot"><span>LYM GLOBAL PLATFORM</span><span>BUILDING IN PUBLIC · 01</span></div></section>
