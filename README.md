@@ -62,3 +62,10 @@ Configure server-only values in Vercel encrypted environment variables:
 - Email/SMS provider credentials only when the corresponding delivery feature is implemented and tested.
 
 Never commit secrets or expose them through `NEXT_PUBLIC_*` variables.
+
+
+## Account entry updates
+
+- Sign in with either the registered username or registered email address.
+- Passwords must be 12–72 printable ASCII characters and include at least one letter and one digit; punctuation is supported.
+- Phone/SMS authentication is not enabled until a verified SMS provider is configured and tested.
