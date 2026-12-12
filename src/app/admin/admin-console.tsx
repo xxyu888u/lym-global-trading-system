@@ -46,7 +46,7 @@ export default function AdminConsole(){
  {admins!==null&&<section className="admin-section" aria-label="创始人功能快捷入口">
   <div className="eyebrow">FOUNDER CONTROL PANEL</div><h2>创始人功能总入口</h2>
   <p className="admin-muted">点击按钮直接进入对应管理模块。每个操作仍会经过服务端权限验证；尚未开放的资金与交易功能不会显示为可执行操作。</p>
-  <div className="admin-quick-actions">
+  <div className="admin-quick-actions" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:10}}>
    <a className="admin-action" href="#overview">平台总览</a>
    <a className="admin-action" href="#administrators">管理员任免</a>
    <a className="admin-action" href="#members">用户 / 会员管理</a>
