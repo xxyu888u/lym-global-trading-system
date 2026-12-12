@@ -4,7 +4,8 @@ import Link from "next/link";
 type M={id:string;email:string;display_name:string;role:string;status:string;created_at:string};
 type A={id:string;company_name:string;contact_email:string;placement:string;message:string;status:string;created_at:string};
 type E={id:string;actor_user_id:string|null;event_type:string;subject_id:string|null;metadata:unknown;created_at:string};
-type AdminUser={id:string;email:string;display_name:string;role:string;status:string;created_at:string};\ntype O={members:{status:string;count:number}[];advertisingInquiries:{status:string;count:number}[];revenueReportingOnly:{currency:string;status:string;entries:number;amount_minor:string}[];note:string};
+type AdminUser={id:string;email:string;display_name:string;role:string;status:string;created_at:string};
+type O={members:{status:string;count:number}[];advertisingInquiries:{status:string;count:number}[];revenueReportingOnly:{currency:string;status:string;entries:number;amount_minor:string}[];note:string};
 async function api<T>(url:string,init?:RequestInit):Promise<T>{const r=await fetch(url,{...init,headers:{"Content-Type":"application/json",...(init?.headers||{})},cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"请求失败");return d as T}
 const dt=(s:string)=>new Date(s).toLocaleString("zh-CN",{hour12:false});
 export default function AdminConsole(){
