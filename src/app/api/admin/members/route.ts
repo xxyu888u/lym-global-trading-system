@@ -14,10 +14,16 @@ export async function GET(request: NextRequest) {
   const limit = Number.isInteger(raw) ? Math.min(Math.max(raw, 1), 100) : 100;
   try {
     const result = await getPool().query(
-      `SELECT mp.id,mp.email,mp.display_name,mp.role,mp.status,
+      `SELECT mp.id,mp.email,mp.display_name,
+        CASE WHEN mp.role='ai_operator' OR u.role='ai_operator' THEN 'ai_operator'
+             WHEN mp.role='admin' OR u.role='admin' THEN 'admin' ELSE mp.role END AS role,
+        CASE WHEN mp.status='deleted' OR u.status='deleted' THEN 'deleted'
+             WHEN mp.status='suspended' OR u.status='suspended' THEN 'suspended'
+             WHEN mp.status='pending' OR u.status='pending' THEN 'pending' ELSE mp.status END AS status,
         COALESCE(ent.tier,mp.membership_tier,'free') AS membership_tier,
         mp.created_at,mp.updated_at
        FROM member_profiles mp
+       JOIN "user" u ON u.id=mp.id
        LEFT JOIN LATERAL (
          SELECT tier FROM membership_entitlements
          WHERE user_id=mp.id AND status='active' AND starts_at<=NOW()
@@ -25,7 +31,10 @@ export async function GET(request: NextRequest) {
          ORDER BY CASE tier WHEN 'lifetime' THEN 4 WHEN 'yearly' THEN 3 WHEN 'monthly' THEN 2 ELSE 1 END DESC
          LIMIT 1
        ) ent ON TRUE
-       WHERE ($1::text IS NULL OR mp.status=$1)
+       WHERE ($1::text IS NULL OR
+         CASE WHEN mp.status='deleted' OR u.status='deleted' THEN 'deleted'
+              WHEN mp.status='suspended' OR u.status='suspended' THEN 'suspended'
+              WHEN mp.status='pending' OR u.status='pending' THEN 'pending' ELSE mp.status END=$1)
          AND ($2::text='' OR COALESCE(mp.email,'') ILIKE '%'||$2||'%'
            OR COALESCE(mp.display_name,'') ILIKE '%'||$2||'%' OR mp.id ILIKE '%'||$2||'%')
        ORDER BY mp.created_at DESC LIMIT $3`,

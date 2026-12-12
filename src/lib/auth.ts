@@ -29,10 +29,11 @@ export const auth = betterAuth({
         const identifier = ctx.path === "/sign-in/email" ? ctx.body?.email : ctx.body?.username;
         if (typeof identifier === "string" && identifier.length <= 320) {
           const account = await pool.query(
-            'SELECT status FROM "user" WHERE lower(email)=lower($1) OR lower(COALESCE(username, \'\'))=lower($1) LIMIT 1',
+            'SELECT u.status,mp.status AS profile_status FROM "user" u LEFT JOIN member_profiles mp ON mp.id=u.id WHERE lower(u.email)=lower($1) OR lower(COALESCE(u.username, \'\'))=lower($1) LIMIT 1',
             [identifier]
           );
-          if (["deleted", "suspended"].includes(account.rows[0]?.status)) {
+          if (account.rowCount && (account.rows[0].status !== "active" ||
+              (account.rows[0].profile_status && account.rows[0].profile_status !== "active"))) {
             throw new APIError("FORBIDDEN", { message: "此账号已被冻结或停用，无法登录。" });
           }
         }
