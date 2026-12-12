@@ -1,21 +1,20 @@
 import { getPool } from "@/lib/db";
+import { getUniqueFounderUserId } from "@/lib/admin-auth";
 
 export type AccountRole = "founder" | "admin" | "member" | "user";
 export type MembershipTier = "daily" | "monthly" | "yearly" | "lifetime";
-
-function idsFromEnv(name: string): string[] {
-  return (process.env[name] || "").split(",").map((value) => value.trim()).filter(Boolean);
-}
 
 /** Resolve privileges from trusted server-side identity and entitlement records only. */
 export async function resolveAccountRole(userId: string): Promise<{
   role: AccountRole;
   membershipTier: MembershipTier | null;
 }> {
-  if (idsFromEnv("SUPER_ADMIN_USER_IDS").includes(userId)) {
+  if (getUniqueFounderUserId() === userId) {
     return { role: "founder", membershipTier: "lifetime" };
   }
-  if (idsFromEnv("ADMIN_USER_IDS").includes(userId)) {
+
+  const adminIds = (process.env.ADMIN_USER_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
+  if (adminIds.includes(userId)) {
     return { role: "admin", membershipTier: null };
   }
 
