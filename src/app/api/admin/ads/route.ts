@@ -5,13 +5,11 @@ import { getPool } from "@/lib/db";
 import { hasAdminAccess } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 export async function GET(request: NextRequest) {
  if (!(await hasAdminAccess())) return NextResponse.json({error:"Unauthorized"},{status:401});
  try {
   const status=request.nextUrl.searchParams.get("status");
-  if(status&& !["pending","approved","rejected"].includes(status)) return NextResponse.json({error:"Invalid status"},{status:400});
+  if(status && !["pending","approved","rejected"].includes(status)) return NextResponse.json({error:"Invalid status"},{status:400});
   const result=await getPool().query(
    "SELECT id,company_name,contact_email,placement,message,status,created_at,reviewed_at FROM ad_inquiries WHERE ($1::text IS NULL OR status=$1) ORDER BY created_at DESC LIMIT 100",
    [status]
@@ -25,7 +23,8 @@ export async function PATCH(request: NextRequest) {
  const session=await auth.api.getSession({headers:await headers()});
  if(!session?.user?.id) return NextResponse.json({error:"Unauthorized"},{status:401});
  const body=await request.json().catch(()=>null);
- if(!body || typeof body.id!=="string" || !UUID_RE.test(body.id) || !["approved","rejected"].includes(body.status)) {
+ // The production ad_inquiries.id column is BIGINT (not UUID).
+ if(!body || (typeof body.id!=="string" && typeof body.id!=="number") || !/^\d{1,18}$/.test(String(body.id)) || !Number.isSafeInteger(Number(body.id)) || Number(body.id)<=0 || !["approved","rejected"].includes(body.status)) {
   return NextResponse.json({error:"Invalid review request"},{status:400});
  }
  const client=await getPool().connect();
@@ -41,7 +40,7 @@ export async function PATCH(request: NextRequest) {
   }
   await client.query(
    "INSERT INTO audit_events(actor_user_id,event_type,subject_id,metadata) VALUES($1,$2,$3,$4)",
-   [session.user.id,"ad_inquiry.reviewed",body.id,JSON.stringify({status:body.status})]
+   [session.user.id,"ad_inquiry.reviewed",String(body.id),JSON.stringify({status:body.status})]
   );
   await client.query("COMMIT");
   return NextResponse.json({ok:true,inquiry:updated.rows[0]});
