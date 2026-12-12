@@ -12,7 +12,8 @@ LYM is a Next.js platform MVP with Better Auth, PostgreSQL, founder/admin contro
 - Founder-only soft deletion for already suspended non-admin accounts, retaining audit and business references.
 - Advertising inquiry submission, review, and sales-pipeline workflows, with hourly per-edge-IP throttling and bounded request bodies.
 - Evidence-based risk reporting with founder-only approval before account suspension; the reporter cannot approve their own case.
-- Reporting-only revenue aggregates. These are not payment confirmations, user balances, or withdrawable funds.
+- Reporting-only revenue aggregates.
+- Limited Binance Spot public market data for BTC, ETH, BNB, SOL, and XRP; this is market information only, not order execution. These are not payment confirmations, user balances, or withdrawable funds.
 
 ## Required database migration
 
@@ -40,6 +41,7 @@ The following are not complete and must not be represented as live features:
 - P2P order matching, dispute handling, or end-to-end encrypted chat.
 - Production market-data feeds, price alerts, and portfolio valuation.
 - Custody, asset freezing, or recovery of user funds (the platform does not hold user assets).
+- Phone/SMS login and email OTP until verified delivery providers and credentials are configured.
 
 No real funds should be accepted, held, transferred, or traded through this application. Live financial services require a confirmed operating jurisdiction and legal entity, applicable licenses/registrations, a vetted execution/custody/payment architecture, independent security review, operational monitoring, incident response, and reconciliation controls. These are release gates, not optional later enhancements.
 

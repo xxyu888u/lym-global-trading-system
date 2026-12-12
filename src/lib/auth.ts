@@ -19,7 +19,7 @@ export const auth = betterAuth({
   database: pool,
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: ["https://lym-global-trading-system.vercel.app", "https://*.vercel.app"],
+  trustedOrigins: [process.env.BETTER_AUTH_URL || (process.env.NODE_ENV === "production" ? "https://lym-global-trading-system.vercel.app" : "http://localhost:3000")],
   emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 72 },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
