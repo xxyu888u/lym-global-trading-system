@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { getPool } from "@/lib/db";
-import { hasAdminAccess, hasSuperAdminAccess } from "@/lib/admin-auth";
+import { hasAdminAccess, hasAIManagerAccess, hasSuperAdminAccess } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 const categories = ["suspected_fraud", "sanctions_risk", "abuse", "other"] as const;
@@ -29,7 +29,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await hasAIManagerAccess())) return NextResponse.json({ error: "仅唯一 AI 管理身份可以提交风险上报。" }, { status: 403 });
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
         [session.user.id,"risk_case.reported",subjectUserId,JSON.stringify({case_id:inserted.rows[0].id,category:body.category,evidence_length:body.evidenceSummary.trim().length,account_frozen:false})]
       );
       await client.query("COMMIT");
-      return NextResponse.json({ ok:true, case:inserted.rows[0], note:"风险上报已记录，账号尚未冻结；必须由创始人独立审批。" }, { status:201 });
+      return NextResponse.json({ ok:true, case:inserted.rows[0], note:"风险上报已记录，账号尚未冻结；案件进入创始人独立审批队列。" }, { status:201 });
     } catch {
       await client.query("ROLLBACK").catch(()=>undefined);
       return NextResponse.json({ error:"Risk case service temporarily unavailable" }, { status:503 });
