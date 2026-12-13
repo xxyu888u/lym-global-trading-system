@@ -10,6 +10,9 @@ const settleRoute = await readFile(new URL("../../src/app/api/admin/financial-op
 const ledger = await readFile(new URL("../../src/lib/finance/ledger.ts", import.meta.url), "utf8");
 const ledgerMigration = await readFile(new URL("../../db/migrations/20261213_financial_ledger_posting_foundation.sql", import.meta.url), "utf8");
 const assetMigration = await readFile(new URL("../../db/migrations/20261213_internal_asset_ledger_and_freeze.sql", import.meta.url), "utf8");
+const freezeRoute = await readFile(new URL("../../src/app/api/admin/assets/freeze/route.ts", import.meta.url), "utf8");
+const balancesRoute = await readFile(new URL("../../src/app/api/assets/balances/route.ts", import.meta.url), "utf8");
+const ledgerRoute = await readFile(new URL("../../src/app/api/assets/ledger/route.ts", import.meta.url), "utf8");
 
 test("financial approval requests are created without moving funds", () => {
   assert.match(route, /fundsMoved:false/);
@@ -75,4 +78,14 @@ test("ledger database protections are append-only, balanced, frozen-account and 
   assert.match(ledgerMigration, /LYM_ASSET_OPERATION_EXECUTIONS_APPEND_ONLY/);
   assert.match(ledgerMigration, /LYM_TRADE_SETTLEMENT_EXECUTIONS_APPEND_ONLY/);
   assert.match(ledgerMigration, /FOR UPDATE OF a/);
+});
+
+test("asset freeze and customer balance/history APIs are authenticated and Founder-controlled", () => {
+  assert.match(freezeRoute, /hasSuperAdminAccess\(\)/);
+  assert.match(freezeRoute, /expectedVersion/);
+  assert.match(freezeRoute, /asset\.account_frozen/);
+  assert.match(freezeRoute, /asset\.account_unfrozen/);
+  assert.match(balancesRoute, /auth\.api\.getSession/);
+  assert.match(balancesRoute, /WHERE b\.user_id=\$1/);
+  assert.match(ledgerRoute, /WHERE a\.account_kind='user' AND a\.owner_user_id=\$1/);
 });
