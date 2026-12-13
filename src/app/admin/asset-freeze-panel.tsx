@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-type AssetBalance = { assetCode: string; balanceMinor: string; ledgerEntryCount: number };
+type AssetBalance = { assetCode: string; asset_scale?: number; assetScale?: number; balanceMinor: string; ledgerEntryCount: number };
 type AssetMember = {
   id: string;
   email: string;
@@ -104,7 +104,7 @@ export default function AssetFreezePanel() {
                     ? member.assets.map(asset => (
                       <div key={asset.assetCode}>
                         <strong>{asset.assetCode} {asset.balanceMinor}</strong>
-                        <small>{asset.ledgerEntryCount} 条账本流水</small>
+                        <small>{asset.ledgerEntryCount} 条账本流水 · 精度 {asset.assetScale ?? asset.asset_scale ?? 2}</small>
                       </div>
                     ))
                     : "暂无已建立资产账户"}
