@@ -100,7 +100,7 @@ test("IOC cancels unfilled remainder", () => {
     userId: "buyer", side: "buy", quantityLots: "5", priceTicks: "10000",
     timeInForce: "IOC", idempotencyKey: "ioc", clientOrderId: "ioc",
   }));
-  assert.equal(result.order.status, "partially_filled");
+  assert.equal(result.order.status, "canceled");
   assert.equal(result.order.remainingLots, "3");
 });
 
