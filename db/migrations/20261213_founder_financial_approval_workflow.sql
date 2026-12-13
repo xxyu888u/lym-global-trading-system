@@ -77,7 +77,8 @@ BEGIN
      OR NEW.operation_payload <> OLD.operation_payload
      OR NEW.payload_sha256 <> OLD.payload_sha256
      OR NEW.evidence_reference <> OLD.evidence_reference
-     OR NEW.requested_at <> OLD.requested_at THEN
+     OR NEW.requested_at <> OLD.requested_at
+     OR NEW.expires_at <> OLD.expires_at THEN
     RAISE EXCEPTION 'LYM_FINANCIAL_REQUEST_PAYLOAD_IMMUTABLE' USING ERRCODE='55000';
   END IF;
 
@@ -101,6 +102,14 @@ BEGIN
     IF NEW.approver_user_id = NEW.requester_user_id THEN
       RAISE EXCEPTION 'LYM_FINANCIAL_SELF_APPROVAL_FORBIDDEN' USING ERRCODE='23514';
     END IF;
+  END IF;
+
+  IF OLD.status='approved' AND (
+       NEW.approver_user_id IS DISTINCT FROM OLD.approver_user_id
+       OR NEW.decided_at IS DISTINCT FROM OLD.decided_at
+       OR NEW.decision_note IS DISTINCT FROM OLD.decision_note
+     ) THEN
+    RAISE EXCEPTION 'LYM_FINANCIAL_APPROVAL_DECISION_IMMUTABLE' USING ERRCODE='55000';
   END IF;
 
   IF NEW.status='consumed' THEN
