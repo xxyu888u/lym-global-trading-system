@@ -18,8 +18,15 @@ const createSchema = z.object({
   assetCode: z.string().regex(/^[A-Z0-9]{2,24}$/),
   amount: amountSchema,
   subjectUserId: z.string().min(1).max(128),
-  beneficiarySnapshot: z.record(z.string(), z.unknown()).default({}),
-  operationPayload: z.record(z.string(), z.unknown()),
+  beneficiarySnapshot: z.object({
+    beneficiaryReference: z.string().min(8).max(160),
+  }).strict(),
+  operationPayload: z.object({
+    purpose: z.string().trim().min(3).max(200),
+    sourceAccountReference: z.string().min(8).max(160).optional(),
+    destinationAccountReference: z.string().min(8).max(160).optional(),
+    invoiceReference: z.string().min(8).max(160).optional(),
+  }).strict(),
   evidenceReference: z.string().trim().min(8).max(255),
 }).strict();
 
@@ -66,8 +73,14 @@ export async function POST(request: NextRequest) {
   if (!session?.user?.id) return NextResponse.json({ error:"请先登录。" },{status:401});
   const isFounder = await hasSuperAdminAccess();
   const isAi = isFounder ? false : await hasAIManagerAccess();
-  if (isFounder || (!isAi && session.user.role !== "member")) {
-    return NextResponse.json({ error:"该身份不能提交此类资金操作申请。" },{status:403});
+  if (isFounder) return NextResponse.json({ error:"创始人不能审批自己提交的申请。" },{status:403});
+  if (!isAi) {
+    const actor = await getPool().query(
+      `SELECT 1 FROM "user" u JOIN member_profiles mp ON mp.id=u.id
+        WHERE u.id=$1 AND u.role='member' AND mp.role='member'
+          AND u.status='active' AND mp.status='active'`,
+      [session.user.id]);
+    if (!actor.rowCount) return NextResponse.json({error:"仅正常会员或唯一 AI 管理身份可以提交申请。"},{status:403});
   }
   const raw = await request.text();
   if (raw.length > 16000) return NextResponse.json({error:"请求体过大。"},{status:413});
