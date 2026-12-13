@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     const url = new URL("https://clob.polymarket.com/prices-history");
     url.searchParams.set("market", tokenId); url.searchParams.set("interval", config.interval);
     url.searchParams.set("fidelity", String(config.fidelity));
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } });
+    const response = await fetch(url, { next: { revalidate: 60 }, signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error("Polymarket CLOB returned " + response.status);
     const body = await response.json();
     if (!Array.isArray(body?.history)) throw new Error("Price history is incomplete");
