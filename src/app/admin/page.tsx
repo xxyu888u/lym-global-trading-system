@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "管理控制台", robots: { index: false, follow: false } };
 import { hasAdminAccess } from "@/lib/admin-auth";
 import AdminConsole from "./admin-console";
 export default async function Admin(){
