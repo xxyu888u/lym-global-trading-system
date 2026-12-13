@@ -17,7 +17,9 @@ const plans = [
 ];
 
 export default function Home() {
+  const structuredData = { "@context": "https://schema.org", "@type": "WebSite", name: "LYM 全球交易系统", alternateName: "LYM Global", url: "https://lym-global-trading-system.vercel.app", description: "LYM 全球数字平台，提供品牌展示、广告合作、会员服务与公开市场数据工具。", inLanguage: "zh-CN" };
   return <main>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
     <nav className="nav wrap">
       <Link className="brand" href="/">LYM<span>全球交易系统</span></Link>
       <div className="navlinks"><a href="#services">平台服务</a><a href="#membership">会员服务</a><a href="#advertise">广告合作</a></div>
