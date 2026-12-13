@@ -20,23 +20,23 @@ export async function getAssetScale(client: PoolClient, assetCode: string): Prom
 }
 
 export async function getUserAssetAccount(client: PoolClient, userId: string, assetCode: string): Promise<string> {
+  await client.query(
+    `INSERT INTO asset_accounts(account_kind,owner_user_id,asset_code)
+     VALUES('user',$1,$2) ON CONFLICT(owner_user_id,asset_code) WHERE account_kind='user' DO NOTHING`,
+    [userId,assetCode]
+  );
+  const account = await client.query(
+    "SELECT id FROM asset_accounts WHERE account_kind='user' AND owner_user_id=$1 AND asset_code=$2 FOR UPDATE",
+    [userId,assetCode]
+  );
+  if (!account.rowCount) throw new Error("ASSET_ACCOUNT_NOT_FOUND");
+  // Match the database trigger's lock order: account row first, then freeze control.
   const control = await client.query(
     "SELECT is_frozen FROM user_asset_controls WHERE user_id=$1 FOR UPDATE",
     [userId]
   );
   if (!control.rowCount) throw new Error("ASSET_CONTROL_MISSING");
   if (control.rows[0].is_frozen) throw new Error("ASSETS_FROZEN");
-  const inserted = await client.query(
-    `INSERT INTO asset_accounts(account_kind,owner_user_id,asset_code)
-     VALUES('user',$1,$2) ON CONFLICT(owner_user_id,asset_code) WHERE account_kind='user' DO NOTHING`,
-    [userId,assetCode]
-  );
-  void inserted;
-  const account = await client.query(
-    "SELECT id FROM asset_accounts WHERE account_kind='user' AND owner_user_id=$1 AND asset_code=$2 FOR UPDATE",
-    [userId,assetCode]
-  );
-  if (!account.rowCount) throw new Error("ASSET_ACCOUNT_NOT_FOUND");
   return account.rows[0].id;
 }
 
