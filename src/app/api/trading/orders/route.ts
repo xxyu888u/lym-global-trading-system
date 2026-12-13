@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { getPool } from "@/lib/db";
 import { submitPaperLimitOrder } from "@/lib/trading/paper-execution";
 
 export const runtime = "nodejs";
@@ -52,4 +53,64 @@ export async function POST(request: NextRequest) {
       : code === "IDEMPOTENCY_KEY_CONFLICT" ? 409 : 503;
     return NextResponse.json({ error: messages[code] || "模拟撮合服务暂时不可用。", code }, { status });
   }
+}
+
+export async function GET() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
+  try {
+    const result = await getPool().query(
+      `SELECT o.id,o.client_order_id,o.side,o.order_type,o.quantity::text,o.limit_price::text,
+              o.status,o.time_in_force,o.created_at,o.updated_at,i.instrument_code,
+              COALESCE(jsonb_agg(jsonb_build_object(
+                'id',m.id,'price',m.price::text,'quantity',m.quantity::text,
+                'quoteNotional',m.quote_notional::text,'feeAmount',m.fee_amount::text,
+                'executedAt',m.executed_at
+              )) FILTER (WHERE m.id IS NOT NULL),'[]'::jsonb) AS fills
+         FROM trade_orders o
+         JOIN trade_instruments i ON i.id=o.instrument_id
+         LEFT JOIN trade_matches m ON m.maker_order_id=o.id OR m.taker_order_id=o.id
+        WHERE o.user_id=$1
+        GROUP BY o.id,i.instrument_code
+        ORDER BY o.created_at DESC
+        LIMIT 100`,
+      [session.user.id]
+    );
+    return NextResponse.json({ orders:result.rows, executionMode:"paper" });
+  } catch {
+    return NextResponse.json({ error:"订单查询服务暂时不可用。" },{status:503});
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return NextResponse.json({ error:"请先登录。" },{status:401});
+  const raw=await request.text();
+  if(raw.length>2048) return NextResponse.json({error:"请求体过大。"},{status:413});
+  let body:unknown;
+  try {body=JSON.parse(raw);} catch {return NextResponse.json({error:"请求格式无效。"},{status:400});}
+  if(!body || typeof body!=="object" || typeof (body as Record<string,unknown>).orderId!=="string" ||
+     !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test((body as Record<string,string>).orderId)) {
+    return NextResponse.json({error:"订单编号无效。"},{status:400});
+  }
+  const client=await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const selected=await client.query(
+      "SELECT id,status FROM trade_orders WHERE id=$1 AND user_id=$2 FOR UPDATE",
+      [(body as Record<string,string>).orderId,session.user.id]);
+    if(!selected.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"订单不存在。"},{status:404});}
+    if(!["accepted","partially_filled"].includes(selected.rows[0].status)){
+      await client.query("ROLLBACK");
+      return NextResponse.json({error:"该订单当前状态不可撤销。"},{status:409});
+    }
+    const updated=await client.query(
+      "UPDATE trade_orders SET status='canceled',updated_at=now() WHERE id=$1 RETURNING id,status",
+      [selected.rows[0].id]);
+    await client.query("COMMIT");
+    return NextResponse.json({ok:true,order:updated.rows[0],executionMode:"paper",note:"未成交剩余数量已撤销；既有模拟成交记录保留。"});
+  } catch {
+    await client.query("ROLLBACK").catch(()=>undefined);
+    return NextResponse.json({error:"订单撤销服务暂时不可用。"},{status:503});
+  } finally {client.release();}
 }
