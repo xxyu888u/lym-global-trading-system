@@ -11,7 +11,7 @@ export default function Advertise(){
     catch(x){setStatus(x instanceof Error?x.message:"提交失败，请稍后重试。");}
   }
   return <main className="wrap form-wrap">
-    <Link className="brand" href="/">LYM<span>全球平台</span></Link>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><Link className="brand" href="/">LYM<span>全球平台</span></Link><Link href="/en/advertise">English</Link></div>
     <div className="eyebrow" style={{marginTop:55}}>ADVERTISING & PARTNERSHIPS</div>
     <h1>让品牌获得全球曝光。</h1>
     <p>申请首页横幅、精选展示卡或品牌赞助位。提交报价需求无需注册账号；我们会先了解你的品牌、目标市场和推广周期，再确认可用位置与报价。</p>
