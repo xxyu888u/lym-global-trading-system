@@ -6,7 +6,7 @@ import { submitPaperLimitOrder } from "@/lib/trading/paper-execution";
 
 export const runtime = "nodejs";
 
-const decimal = z.string().regex(/^(?:0|[1-9][0-9]*)(?:\.[0-9]{1,18})?$/).refine((value) => /[1-9]/.test(value), "必须大于零");
+const decimal = z.string().regex(/^(?:0|[1-9][0-9]{0,19})(?:\.[0-9]{1,18})?$/).refine((value) => /[1-9]/.test(value), "必须大于零");
 const orderSchema = z.object({
   instrument: z.string().min(2).max(80),
   side: z.enum(["buy", "sell"]),
@@ -21,7 +21,10 @@ export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.id) return NextResponse.json({ error: "请先登录。" }, { status: 401 });
 
-  const body = await request.json().catch(() => null);
+  const rawBody = await request.text();
+  if (rawBody.length > 8192) return NextResponse.json({ error: "订单请求体过大。" }, { status: 413 });
+  let body: unknown = null;
+  try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "请求格式必须为有效 JSON。" }, { status: 400 }); }
   const parsed = orderSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "订单参数无效。", details: parsed.error.flatten() }, { status: 400 });
