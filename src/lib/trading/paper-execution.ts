@@ -1,5 +1,4 @@
 import { getPool } from "@/lib/db";
-import type { PoolClient } from "pg";
 
 type PaperSide = "buy" | "sell";
 type PaperTif = "GTC" | "IOC" | "FOK";
@@ -23,15 +22,6 @@ function fromUnits(value: bigint): string {
   const whole = value / 10n ** 18n;
   const fraction = (value % 10n ** 18n).toString().padStart(18, "0").replace(/0+$/, "");
   return fraction ? whole.toString() + "." + fraction : whole.toString();
-}
-
-async function filledForOrder(client: PoolClient, orderId: string): Promise<string> {
-  const result = await client.query(
-    `SELECT COALESCE(sum(quantity),0)::text AS filled
-       FROM trade_matches WHERE maker_order_id=$1 OR taker_order_id=$1`,
-    [orderId]
-  );
-  return result.rows[0].filled as string;
 }
 
 /**
@@ -68,17 +58,22 @@ export async function submitPaperLimitOrder(userId: string, input: PaperOrderInp
     }
     if (account.rows[0]?.live_trading_enabled) throw new Error("LIVE_TRADING_MUST_REMAIN_DISABLED");
 
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["idempotency:" + input.idempotencyKey]);
     const prior = await client.query(
       "SELECT id,user_id,status,quantity::text,limit_price::text,side FROM trade_orders WHERE idempotency_key=$1",
       [input.idempotencyKey]
     );
     if (prior.rowCount) {
-      if (prior.rows[0].user_id && prior.rows[0].user_id !== userId) throw new Error("IDEMPOTENCY_KEY_CONFLICT");
+      if (prior.rows[0].user_id !== userId) throw new Error("IDEMPOTENCY_KEY_CONFLICT");
+      const priorFills = await client.query(
+        "SELECT id,price::text,quantity::text,quote_notional::text,fee_amount::text,executed_at FROM trade_matches WHERE maker_order_id=$1 OR taker_order_id=$1 ORDER BY executed_at,id",
+        [prior.rows[0].id]
+      );
       await client.query("COMMIT");
-      return { duplicate: true, order: prior.rows[0], executionMode: "paper" as const };
+      return { duplicate: true, order: prior.rows[0], fills: priorFills.rows, executionMode: "paper" as const };
     }
 
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [input.instrument]);
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["instrument:" + input.instrument]);
     const instrument = await client.query(
       `SELECT id,venue_code,instrument_code,status,live_enabled
          FROM trade_instruments
@@ -109,6 +104,12 @@ export async function submitPaperLimitOrder(userId: string, input: PaperOrderInp
         WHERE o.instrument_id=$1 AND o.side=$2
           AND o.status IN ('accepted','partially_filled')
           AND ${pricePredicate}
+          AND EXISTS (
+            SELECT 1 FROM trade_risk_decisions rd
+             WHERE rd.order_id=o.id AND rd.decision='allow'
+               AND rd.data_consistent AND rd.evidence_complete
+               AND rd.logs_complete AND rd.tools_healthy
+          )
         ORDER BY ${priceSort},o.created_at ASC,o.id ASC
         FOR UPDATE OF o`,
       [instrument.rows[0].id,makerSide,input.limitPrice]
@@ -131,12 +132,18 @@ export async function submitPaperLimitOrder(userId: string, input: PaperOrderInp
       return { duplicate: false, order: { ...order, status: "rejected" }, fills: [], reason: "SELF_TRADE_PREVENTED", executionMode: "paper" as const };
     }
 
+    const evidence = {
+      mode: "paper",
+      instrument: { id: instrument.rows[0].id, code: instrument.rows[0].instrument_code, status: instrument.rows[0].status, liveEnabled: instrument.rows[0].live_enabled },
+      order: { userId, side: input.side, quantity: input.quantity, limitPrice: input.limitPrice, timeInForce: input.timeInForce, clientOrderId: input.clientOrderId, idempotencyKey: input.idempotencyKey },
+      checks: { accountActive: true, paperAccountEnabled: true, liveTradingDisabled: true, instrumentActive: true, selfTradeChecked: true, databaseTransactionOpen: true },
+    };
     const risk = await client.query(
       `INSERT INTO trade_risk_decisions
         (order_id,decision,reason_codes,evidence_snapshot,data_consistent,evidence_complete,logs_complete,tools_healthy,evaluated_by)
        VALUES($1,'allow','[]'::jsonb,$2::jsonb,true,true,true,true,'lym-paper-risk-engine:v1')
        RETURNING id`,
-      [order.id,JSON.stringify({instrument:input.instrument,side:input.side,quantity:input.quantity,limitPrice:input.limitPrice,mode:"paper"})]
+      [order.id,JSON.stringify(evidence)]
     );
     await client.query(
       "UPDATE trade_orders SET status='accepted',risk_decision_id=$2,updated_at=now() WHERE id=$1",
