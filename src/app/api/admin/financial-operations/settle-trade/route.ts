@@ -101,6 +101,14 @@ export async function POST(request: NextRequest) {
 
     const buyerUserId = match.maker_side === "buy" ? match.maker_user_id : match.taker_user_id;
     const sellerUserId = match.maker_side === "sell" ? match.maker_user_id : match.taker_user_id;
+    const counterparties = await client.query(
+      `SELECT u.id FROM "user" u JOIN member_profiles mp ON mp.id=u.id
+        WHERE u.id=ANY($1::text[]) AND u.role='member' AND mp.role='member'
+          AND u.status='active' AND mp.status='active'
+        ORDER BY u.id FOR UPDATE OF u,mp`,
+      [[buyerUserId,sellerUserId]]
+    );
+    if (counterparties.rowCount !== 2) throw new Error("TRADE_COUNTERPARTY_NOT_ELIGIBLE");
     const payerUserId = feePayer === "buyer" ? buyerUserId : sellerUserId;
     if (approved.subject_user_id !== payerUserId) throw new Error("SETTLEMENT_FEE_PAYER_MISMATCH");
     if (normalizeDecimal(approved.amount) !== normalizeDecimal(match.quote_notional)) throw new Error("SETTLEMENT_NOTIONAL_MISMATCH");
