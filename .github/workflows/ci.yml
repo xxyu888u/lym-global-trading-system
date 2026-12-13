@@ -7,12 +7,35 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/lym_ci
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lym_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lym_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install
+      - name: Initialize isolated PostgreSQL schema
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE TABLE "user" (id text PRIMARY KEY, role text NOT NULL, status text NOT NULL)'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE TABLE member_profiles (id text PRIMARY KEY REFERENCES "user"(id), role text NOT NULL, status text NOT NULL)'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_secure_order_management_core.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_trade_audit_and_matching_guards.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_founder_financial_approval_workflow.sql
       - name: Enforce dependency security audit
         run: npm audit --audit-level=high
       - name: Run automated safety tests
