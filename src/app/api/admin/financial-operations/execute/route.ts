@@ -101,8 +101,11 @@ export async function POST(request: NextRequest) {
         [targetUserId]
       );
       if (!target.rowCount) throw new Error("TRANSFER_TARGET_NOT_ELIGIBLE");
-      const sourceAccount = await getUserAssetAccount(client, approved.subject_user_id, approved.asset_code);
-      const targetAccount = await getUserAssetAccount(client, targetUserId, approved.asset_code);
+      const orderedUsers=[approved.subject_user_id,targetUserId].sort();
+      const accountByUser=new Map<string,string>();
+      for(const userId of orderedUsers) accountByUser.set(userId,await getUserAssetAccount(client,userId,approved.asset_code));
+      const sourceAccount=accountByUser.get(approved.subject_user_id)!;
+      const targetAccount=accountByUser.get(targetUserId)!;
       entries.push({ accountId: sourceAccount, amountMinor: -amountMinor });
       entries.push({ accountId: targetAccount, amountMinor });
       transactionType = "transfer";
