@@ -10,7 +10,7 @@ const founderIds = () => (process.env.SUPER_ADMIN_USER_IDS || "").split(",").map
 const adminIds = () => (process.env.ADMIN_USER_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
 
 export async function GET() {
-  if (!(await hasAdminAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await hasAdminAccess()) && !(await hasAIManagerAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const result = await getPool().query(
       `SELECT c.id,c.subject_user_id,su.username AS subject_username,su.email AS subject_email,
