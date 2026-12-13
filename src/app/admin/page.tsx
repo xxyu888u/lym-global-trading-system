@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "管理控制台", robots: { index: false, follow: false } };
 import { hasAdminAccess } from "@/lib/admin-auth";
 import AdminConsole from "./admin-console";
+export const metadata: Metadata = { title: "管理控制台", robots: { index: false, follow: false } };
+
 export default async function Admin(){
  const authorized=await hasAdminAccess();
  if(!authorized) return <main className="wrap form-wrap admin-wrap">
