@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { getPool } from "@/lib/db";
-import { hasAdminAccess, hasAIManagerAccess, hasSuperAdminAccess } from "@/lib/admin-auth";
+import { hasAIManagerAccess, hasSuperAdminAccess } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 const categories = ["suspected_fraud", "sanctions_risk", "abuse", "other"] as const;
@@ -10,7 +10,7 @@ const founderIds = () => (process.env.SUPER_ADMIN_USER_IDS || "").split(",").map
 const adminIds = () => (process.env.ADMIN_USER_IDS || "").split(",").map(x => x.trim()).filter(Boolean);
 
 export async function GET() {
-  if (!(await hasAdminAccess()) && !(await hasAIManagerAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(await hasSuperAdminAccess()) && !(await hasAIManagerAccess())) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
   try {
     const result = await getPool().query(
       `SELECT c.id,c.subject_user_id,su.username AS subject_username,su.email AS subject_email,
