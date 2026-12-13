@@ -27,9 +27,13 @@ test("PostgreSQL trading and financial approval guardrails", { skip: !enabled },
     const withdrawalPayable = await pool.query(
       "SELECT id FROM asset_accounts WHERE account_kind='system' AND system_code='WITHDRAWAL_PAYABLE' AND asset_code='USD'"
     );
+    const custodySettlement = await pool.query(
+      "SELECT id FROM asset_accounts WHERE account_kind='system' AND system_code='CUSTODY_SETTLEMENT' AND asset_code='USD'"
+    );
     assert.equal(sellerAsset.rowCount,1);
     assert.equal(depositClearing.rowCount,1);
     assert.equal(withdrawalPayable.rowCount,1);
+    assert.equal(custodySettlement.rowCount,1);
     const ledgerClient=await pool.connect();
     let depositTransactionId;
     try {
@@ -72,6 +76,21 @@ test("PostgreSQL trading and financial approval guardrails", { skip: !enabled },
       await assert.rejects(insufficient.query("COMMIT"),/LYM_INSUFFICIENT_ASSET_BALANCE/);
       await insufficient.query("ROLLBACK").catch(()=>undefined);
     } finally { insufficient.release(); }
+
+    const reserveTest=await pool.connect();
+    try {
+      await reserveTest.query("BEGIN");
+      const tx=await reserveTest.query(
+        "INSERT INTO asset_transactions(idempotency_key,transaction_type,created_by,metadata) VALUES($1,'adjustment',$2,'{}'::jsonb) RETURNING id",
+        ["ci-negative-system-reserve-"+suffix,founder]
+      );
+      await reserveTest.query(
+        "INSERT INTO asset_ledger_entries(transaction_id,account_id,amount_minor) VALUES($1,$2,-1),($1,$3,1)",
+        [tx.rows[0].id,withdrawalPayable.rows[0].id,custodySettlement.rows[0].id]
+      );
+      await assert.rejects(reserveTest.query("COMMIT"),/LYM_NEGATIVE_SYSTEM_RESERVE/);
+      await reserveTest.query("ROLLBACK").catch(()=>undefined);
+    } finally { reserveTest.release(); }
 
     await pool.query(
       "UPDATE user_asset_controls SET is_frozen=true,freeze_reason='CI frozen account test',frozen_by=$2,frozen_at=now() WHERE user_id=$1",
