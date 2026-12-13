@@ -29,6 +29,7 @@ const createSchema = z.object({
     targetUserId: z.string().min(1).max(128).optional(),
     tradeMatchId: z.string().uuid().optional(),
     feePayer: z.enum(["buyer","seller"]).optional(),
+    withdrawalExecutionReference: z.string().regex(/^[A-Za-z0-9:_-]{8,160}$/).optional(),
   }).strict(),
   evidenceReference: z.string().trim().min(8).max(255),
 }).strict();
@@ -116,6 +117,9 @@ export async function POST(request: NextRequest) {
     if (!subject.rowCount) return NextResponse.json({error:"资金所属账号不存在或未激活。"},{status:404});
     if (!isAi && data.subjectUserId !== session.user.id) {
       return NextResponse.json({error:"普通会员只能为自己的资金提交申请。"},{status:403});
+    }
+    if (data.operationType === "custody_release" && !data.operationPayload.withdrawalExecutionReference) {
+      return NextResponse.json({error:"托管放款必须绑定一笔已批准的提现执行编号。"},{status:400});
     }
     if (data.operationType === "internal_transfer") {
       const targetUserId=data.operationPayload.targetUserId;
