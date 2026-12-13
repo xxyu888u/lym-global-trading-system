@@ -111,7 +111,7 @@ export default function AdminConsole(){
    <button type="button" className="admin-action" onClick={()=>jumpTo("overview")}>平台总览</button>
    <Link className="admin-action" href="/market">实时行情分析终端</Link>
    <button type="button" className="admin-action" onClick={()=>jumpTo("administrators")}>管理员任免</button>
-   <button type="button" className="admin-action" onClick={()=>jumpTo("members")}>用户 / 会员管理</button><button type="button" className="admin-action" onClick={()=>jumpTo("risk-cases")}>风险上报审批</button>
+   <button type="button" className="admin-action" onClick={()=>jumpTo("members")}>用户 / 会员管理</button><button type="button" className="admin-action" onClick={()=>jumpTo("asset-controls")}>平台资产冻结</button><button type="button" className="admin-action" onClick={()=>jumpTo("risk-cases")}>风险上报审批</button>
    <button type="button" className="admin-action" onClick={()=>jumpTo("advertising")}>广告审核</button>
    <button type="button" className="admin-action" onClick={()=>jumpTo("revenue")}>收入统计</button>
    <button type="button" className="admin-action" onClick={()=>jumpTo("audit")}>安全审计</button>
