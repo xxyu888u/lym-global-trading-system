@@ -24,6 +24,7 @@ export type ApprovedFinancialOperation = {
   beneficiary_snapshot: Record<string, unknown>;
   operation_payload: Record<string, unknown>;
   payload_sha256: string;
+  evidence_reference: string;
 };
 
 /**
@@ -98,5 +99,6 @@ export async function consumeFounderApprovedFinancialOperation(
     beneficiary_snapshot: row.beneficiary_snapshot,
     operation_payload: row.operation_payload,
     payload_sha256: row.payload_sha256,
+    evidence_reference: row.evidence_reference,
   };
 }
