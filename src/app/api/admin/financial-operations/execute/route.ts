@@ -77,6 +77,8 @@ export async function POST(request: NextRequest) {
     const scale = await getAssetScale(client, approved.asset_code);
     const amountMinor = toMinorUnits(approved.amount, scale);
     const entries: Array<{ accountId: string; amountMinor: bigint }> = [];
+    let withdrawalApprovalRequestId: string | null = null;
+    let withdrawalExecutionReference: string | null = null;
     let transactionType: "deposit" | "withdrawal" | "transfer" | "adjustment" | "fee" | "reversal" = "adjustment";
 
     if (approved.operation_type === "deposit_credit") {
@@ -122,6 +124,27 @@ export async function POST(request: NextRequest) {
       entries.push({ accountId: clearing, amountMinor: -amountMinor });
       transactionType = "reversal";
     } else if (approved.operation_type === "custody_release") {
+      withdrawalExecutionReference = typeof payload.withdrawalExecutionReference === "string" ? payload.withdrawalExecutionReference : null;
+      if (!withdrawalExecutionReference) throw new Error("WITHDRAWAL_REFERENCE_REQUIRED");
+      const withdrawal = await client.query(
+        `SELECT e.approval_request_id,r.subject_user_id,r.asset_code,r.amount::text
+           FROM asset_operation_executions e
+           JOIN financial_operation_requests r ON r.id=e.approval_request_id
+          WHERE e.execution_reference=$1 AND e.operation_type='withdrawal' AND r.status='consumed'
+          FOR UPDATE OF e,r`,
+        [withdrawalExecutionReference]
+      );
+      if (!withdrawal.rowCount) throw new Error("WITHDRAWAL_EXECUTION_NOT_FOUND");
+      const priorWithdrawal = withdrawal.rows[0];
+      if (priorWithdrawal.subject_user_id !== approved.subject_user_id ||
+          priorWithdrawal.asset_code !== approved.asset_code ||
+          priorWithdrawal.amount !== approved.amount) throw new Error("WITHDRAWAL_RELEASE_SCOPE_MISMATCH");
+      const alreadyReleased = await client.query(
+        "SELECT id FROM asset_withdrawal_releases WHERE withdrawal_approval_request_id=$1 FOR UPDATE",
+        [priorWithdrawal.approval_request_id]
+      );
+      if (alreadyReleased.rowCount) throw new Error("WITHDRAWAL_ALREADY_RELEASED");
+      withdrawalApprovalRequestId = priorWithdrawal.approval_request_id;
       const payable = await getSystemAssetAccount(client, "WITHDRAWAL_PAYABLE", approved.asset_code);
       const custody = await getSystemAssetAccount(client, "CUSTODY_SETTLEMENT", approved.asset_code);
       entries.push({ accountId: payable, amountMinor: -amountMinor });
@@ -153,6 +176,18 @@ export async function POST(request: NextRequest) {
        VALUES($1,$2,$3,$4,$5,$6)`,
       [approved.id,transactionId,approved.operation_type,approved.payload_sha256,session.user.id,parsed.data.executionReference]
     );
+    if (withdrawalApprovalRequestId && withdrawalExecutionReference) {
+      await client.query(
+        `INSERT INTO asset_withdrawal_releases
+          (withdrawal_approval_request_id,release_approval_request_id,asset_transaction_id,
+           withdrawal_execution_reference,release_execution_reference,amount_minor,asset_code,
+           released_by,evidence_reference)
+         VALUES($1,$2,$3,$4,$5,$6::bigint,$7,$8,$9)`,
+        [withdrawalApprovalRequestId,approved.id,transactionId,withdrawalExecutionReference,
+         parsed.data.executionReference,amountMinor.toString(),approved.asset_code,session.user.id,approved.evidence_reference]
+      );
+    }
+
     await client.query(
       `INSERT INTO audit_events(actor_user_id,event_type,subject_id,metadata)
        VALUES($1,'financial.ledger_posted',$2,$3::jsonb)`,
