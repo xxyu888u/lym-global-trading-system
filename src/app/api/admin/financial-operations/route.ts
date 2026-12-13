@@ -9,7 +9,7 @@ import { getUniqueFounderUserId, hasAIManagerAccess, hasSuperAdminAccess } from 
 export const runtime = "nodejs";
 
 const amountSchema = z.string()
-  .regex(/^(?:0|[1-9][0-9]{0,19})(?:\\.[0-9]{1,18})?$/)
+  .regex(/^(?:0|[1-9][0-9]{0,19})(?:\.[0-9]{1,18})?$/)
   .refine((value) => /[1-9]/.test(value), "金额必须大于零");
 
 const createSchema = z.object({
@@ -26,6 +26,9 @@ const createSchema = z.object({
     sourceAccountReference: z.string().min(8).max(160).optional(),
     destinationAccountReference: z.string().min(8).max(160).optional(),
     invoiceReference: z.string().min(8).max(160).optional(),
+    targetUserId: z.string().min(1).max(128).optional(),
+    tradeMatchId: z.string().uuid().optional(),
+    feePayer: z.enum(["buyer","seller"]).optional(),
   }).strict(),
   evidenceReference: z.string().trim().min(8).max(255),
 }).strict();
@@ -111,6 +114,12 @@ export async function POST(request: NextRequest) {
           AND u.role='member' AND mp.role='member' AND u.id<>$2`,
       [data.subjectUserId,founderId]);
     if (!subject.rowCount) return NextResponse.json({error:"资金所属账号不存在或未激活。"},{status:404});
+    if (data.operationType === "internal_transfer" && !data.operationPayload.targetUserId) {
+      return NextResponse.json({error:"内部转账必须指定目标用户。"},{status:400});
+    }
+    if (data.operationType === "settlement" && (!data.operationPayload.tradeMatchId || !data.operationPayload.feePayer)) {
+      return NextResponse.json({error:"成交结算必须绑定成交编号和1%服务费承担方。"},{status:400});
+    }
     const result=await getPool().query(
       `INSERT INTO financial_operation_requests
         (request_key,requester_user_id,operation_type,asset_code,amount,subject_user_id,
