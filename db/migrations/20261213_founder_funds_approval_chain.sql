@@ -69,9 +69,6 @@ BEGIN
     IF NEW.status <> 'pending' OR NEW.approved_by IS NOT NULL OR NEW.decided_at IS NOT NULL THEN
       RAISE EXCEPTION 'LYM_FUNDS_REQUEST_MUST_START_PENDING' USING ERRCODE='55000';
     END IF;
-    INSERT INTO funds_action_events(request_id,actor_user_id,event_type,event_data)
-    VALUES(NEW.id,NEW.requested_by,'funds_action.requested',
-      jsonb_build_object('action_type',NEW.action_type,'scope_hash',NEW.scope_hash,'amount',NEW.amount::text,'asset_code',NEW.asset_code));
     RETURN NEW;
   END IF;
 
@@ -124,3 +121,17 @@ DROP TRIGGER IF EXISTS funds_action_request_guard ON funds_action_requests;
 CREATE TRIGGER funds_action_request_guard
 BEFORE INSERT OR UPDATE ON funds_action_requests
 FOR EACH ROW EXECUTE FUNCTION lym_funds_request_guard();
+
+CREATE OR REPLACE FUNCTION lym_funds_request_created_event() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO funds_action_events(request_id,actor_user_id,event_type,event_data)
+  VALUES(NEW.id,NEW.requested_by,'funds_action.requested',
+    jsonb_build_object('action_type',NEW.action_type,'scope_hash',NEW.scope_hash,'amount',NEW.amount::text,'asset_code',NEW.asset_code));
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS funds_action_request_created_event ON funds_action_requests;
+CREATE TRIGGER funds_action_request_created_event
+AFTER INSERT ON funds_action_requests
+FOR EACH ROW EXECUTE FUNCTION lym_funds_request_created_event();
