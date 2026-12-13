@@ -116,9 +116,9 @@ export class PaperOrderBook {
 
     order.remainingLots = remaining.toString();
     if (remaining === 0n) order.status = "filled";
-    else if (remaining < quantity) order.status = "partially_filled";
     else if (tif === "IOC" || tif === "FOK") order.status = "canceled";
-    if (order.status === "accepted" || order.status === "partially_filled") {
+    else if (remaining < quantity) order.status = "partially_filled";
+    if (tif === "GTC" && (order.status === "accepted" || order.status === "partially_filled")) {
       this.#orders.set(order.id, order);
     }
     const result = { order, fills, reason: null };
