@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 export const runtime = "nodejs";
 export const revalidate = 30;
 function parseArray(value: unknown): unknown[] {
@@ -22,6 +24,8 @@ function normalize(item: any) {
   };
 }
 export async function GET(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 160);
   try {
     let raw: any;
