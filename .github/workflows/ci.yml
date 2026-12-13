@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/lym_ci
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-outside-github-actions-2026
     services:
       postgres:
         image: postgres:17
