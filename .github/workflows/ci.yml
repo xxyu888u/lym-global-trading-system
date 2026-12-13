@@ -36,7 +36,9 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE TABLE member_profiles (id text PRIMARY KEY REFERENCES "user"(id), role text NOT NULL, status text NOT NULL)'
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_secure_order_management_core.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_trade_audit_and_matching_guards.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_internal_asset_ledger_and_freeze.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_founder_financial_approval_workflow.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261213_financial_ledger_posting_foundation.sql
       - name: Enforce dependency security audit
         run: npm audit --audit-level=high
       - name: Run automated safety tests
