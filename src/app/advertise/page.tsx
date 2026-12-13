@@ -20,7 +20,7 @@ export default function Advertise(){
       <p><strong>首页横幅</strong> · 面向首页访客的品牌展示</p>
       <p><strong>精选展示卡</strong> · 产品、服务或活动推荐</p>
       <p><strong>品牌赞助专区</strong> · 定制品牌合作展示</p>
-      <p className="admin-muted">价格按展示位置、周期和素材要求确认；提交申请不代表广告获批或已购买广告。</p>
+      <p className="admin-muted"><strong>标准挂牌价：US$200 / 广告位 / 月。</strong>具体档期、展示规格与素材要求以审核确认结果为准；提交申请不代表广告获批或已购买广告。</p>
     </div>
     <form className="form" onSubmit={submit}>
       <label>公司／品牌名称<input name="companyName" required minLength={2} maxLength={160} placeholder="请输入公司或品牌名称"/></label>
