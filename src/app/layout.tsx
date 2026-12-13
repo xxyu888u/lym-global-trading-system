@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: siteDescription,
   applicationName: "LYM Global",
   keywords: ["LYM", "全球市场数据", "预测市场", "Polymarket 行情", "品牌广告合作", "会员服务"],
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", languages: { "zh-CN": "/", "en-US": "/en" } },
   openGraph: {
     type: "website",
     url: siteUrl,
