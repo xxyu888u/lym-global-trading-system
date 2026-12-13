@@ -51,6 +51,10 @@ BEGIN
   END IF;
 
   IF NEW.status = OLD.status THEN
+    IF NEW.risk_decision_id IS DISTINCT FROM OLD.risk_decision_id
+       OR NEW.rejection_code IS DISTINCT FROM OLD.rejection_code THEN
+      RAISE EXCEPTION 'LYM_ORDER_AUDIT_FIELDS_REQUIRE_STATE_TRANSITION' USING ERRCODE='55000';
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -162,6 +166,7 @@ BEGIN
     RAISE EXCEPTION 'LYM_MATCH_SIDES_MUST_OPPOSE' USING ERRCODE='23514';
   END IF;
   IF maker.execution_mode <> 'paper' OR taker.execution_mode <> 'paper'
+     OR maker.order_type <> 'limit' OR taker.order_type <> 'limit'
      OR maker.status NOT IN ('accepted','partially_filled')
      OR taker.status NOT IN ('accepted','partially_filled') THEN
     RAISE EXCEPTION 'LYM_MATCH_ORDER_NOT_EXECUTABLE' USING ERRCODE='55000';
