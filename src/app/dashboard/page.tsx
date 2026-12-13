@@ -21,10 +21,11 @@ export default async function DashboardPage() {
   if (!session?.user) redirect("/auth?next=/dashboard");
   const { role, membershipTier } = await resolveAccountRole(session.user.id);
   const displayName = session.user.name || session.user.email || "LYM 用户";
-  const roleNames = { founder: "创始人 / 最高权限", admin: "平台管理员", member: tierNames[membershipTier || "daily"], user: "普通用户" } as const;
+  const roleNames = { founder: "创始人 / 最高权限", ai_manager: "唯一 AI 管理身份", admin: "平台管理员", member: tierNames[membershipTier || "daily"], user: "普通用户" } as const;
   const roleDescriptions = {
     founder: "创始人完整工作区：永久享有全部会员用户权益，同时拥有最高级别平台管理功能。涉及风险处置的敏感操作仍须经过明确审批并留存审计。",
-    admin: "管理员工作区。仅开放已授权的管理功能，不能更改创始人权限或审批自己的操作。",
+    ai_manager: "LYM 唯一 AI 管理工作区。负责风险监控与证据上报，不得审批自己提交的案件。",
+    admin: "普通管理员身份不再开放独立管理网页；请使用已授权的日常用户工作台。",
     member: "会员工作区。会员权益由服务器核验；会员身份不附带管理员权限。",
     user: "普通用户工作区。可使用当前已开放的基础服务，并查看会员方案。",
   } as const;
@@ -45,7 +46,7 @@ export default async function DashboardPage() {
       <div className="dashboard-section-title"><div><div className="eyebrow">ONE LOGIN, CONNECTED WORKSPACE</div><h2>功能导航</h2></div><span>点击已开放功能直接进入</span></div>
       <div className="dashboard-grid">
         {role === "founder" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ROOT</div><h3>创始人完整控制台</h3><p>永久会员全部权益 + 最高级别管理员功能：平台运营、用户管理、管理员任免与审计记录。</p><Link href="/admin">进入最高管理控制台 ↗</Link></article>}
-        {role === "admin" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">ADMIN</div><h3>管理员工作台</h3><p>进入已授权的运营管理区域，所有操作均留存审计。</p><Link href="/admin">进入管理控制台 ↗</Link></article>}
+        {role === "ai_manager" && <article className="dashboard-card dashboard-admin-card"><div className="dashboard-card-number">AI OPS</div><h3>AI 管理工作区</h3><p>唯一 AI 管理身份负责风险监控、证据整理和案件上报。</p><Link href="/ai-management">进入 AI 管理工作区 ↗</Link></article>}
         <article className="dashboard-card"><div className="dashboard-card-number">ACCOUNT</div><h3>账户资料</h3><p>查看当前登录账户与身份状态。</p><span>{displayName}</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">ADS</div><h3>广告合作申请</h3><p>提交首页横幅、精选展示卡或品牌赞助位申请。</p><Link href="/advertise">打开广告合作 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">MEMBERSHIP</div><h3>会员中心</h3><p>{role === "founder" ? "创始人永久享有全部会员等级权益，无需购买或续费。" : "查看等级、价格、权益差异与会员规则。"}</p><Link href="/#membership">查看会员方案 ↗</Link></article>
