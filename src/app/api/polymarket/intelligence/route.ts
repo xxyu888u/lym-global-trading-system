@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const conditionId = request.nextUrl.searchParams.get("conditionId") || "";
-  if (!/^0x[a-fA-F0-9]{40,128}$/.test(conditionId)) return NextResponse.json({ error: "Invalid market condition ID" }, { status: 400 });
+  if (!/^0x[a-fA-F0-9]{64}$/.test(conditionId)) return NextResponse.json({ error: "Invalid market condition ID" }, { status: 400 });
   const tradesUrl = new URL("https://data-api.polymarket.com/trades");
   tradesUrl.searchParams.set("limit", "100"); tradesUrl.searchParams.set("takerOnly", "false"); tradesUrl.searchParams.set("market", conditionId);
   const holdersUrl = new URL("https://data-api.polymarket.com/holders");
