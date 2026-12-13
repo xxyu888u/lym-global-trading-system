@@ -13,13 +13,22 @@ const pool = new Pool({
 });
 
 const googleOAuthConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+const authBaseURL = process.env.BETTER_AUTH_URL || (process.env.VERCEL_ENV === "production"
+  ? "https://" + (process.env.VERCEL_PROJECT_PRODUCTION_URL || "lym-global-trading-system.vercel.app")
+  : process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : undefined);
+const trustedAuthOrigins = [
+  authBaseURL,
+  "https://lym-global-trading-system.vercel.app",
+  ...(process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? ["https://" + process.env.VERCEL_URL] : []),
+  ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000"] : []),
+].filter((origin): origin is string => Boolean(origin));
 
 export const auth = betterAuth({
   appName: "LYM Global",
   database: pool,
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: [process.env.BETTER_AUTH_URL || (process.env.NODE_ENV === "production" ? "https://lym-global-trading-system.vercel.app" : "http://localhost:3000")],
+  baseURL: authBaseURL,
+  trustedOrigins: trustedAuthOrigins,
   emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 72 },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
