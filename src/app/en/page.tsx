@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   title: "Global Market Data and Business Partnerships",
   description: "LYM Global provides public market data tools, advertising partnerships and membership services.",
   alternates: { canonical: "/en", languages: { "zh-CN": "/", "en-US": "/en" } },
-  openGraph: { title: "LYM Global", description: "Global market data tools and business partnerships.", url: "https://lym-global-trading-system-li6902381-8583.vercel.app/en", type: "website" }
+  openGraph: { title: "LYM Global", description: "Global market data tools and business partnerships.", url: "https://lym-global-trading-system.vercel.app/en", type: "website" }
 };
 const features = [
   ["01","Public market data","Explore public prediction-market probabilities, historical prices and market movements."],
