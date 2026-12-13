@@ -36,6 +36,12 @@ const decisionSchema = z.object({
   note: z.string().trim().min(10).max(2000),
 }).strict();
 
+function normalizeAmount(value: string): string {
+  const [whole, fraction = ""] = value.split(".");
+  const trimmed = fraction.replace(/0+$/, "");
+  return trimmed ? whole + "." + trimmed : whole;
+}
+
 function canonical(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
@@ -92,7 +98,7 @@ export async function POST(request: NextRequest) {
   const founderId=getUniqueFounderUserId();
   if (!founderId || founderId===session.user.id) return NextResponse.json({error:"创始人审批身份未正确配置；申请已拒绝。"},{status:503});
   const normalized = {
-    operationType:data.operationType, assetCode:data.assetCode, amount:data.amount,
+    operationType:data.operationType, assetCode:data.assetCode, amount:normalizeAmount(data.amount),
     subjectUserId:data.subjectUserId, beneficiarySnapshot:data.beneficiarySnapshot,
     operationPayload:data.operationPayload, evidenceReference:data.evidenceReference,
   };
@@ -100,8 +106,10 @@ export async function POST(request: NextRequest) {
   const expiresAt=new Date(Date.now()+24*60*60*1000);
   try {
     const subject=await getPool().query(
-      `SELECT id FROM "user" WHERE id=$1 AND status='active'`,
-      [data.subjectUserId]);
+      `SELECT u.id FROM "user" u JOIN member_profiles mp ON mp.id=u.id
+        WHERE u.id=$1 AND u.status='active' AND mp.status='active'
+          AND u.role='member' AND mp.role='member' AND u.id<>$2`,
+      [data.subjectUserId,founderId]);
     if (!subject.rowCount) return NextResponse.json({error:"资金所属账号不存在或未激活。"},{status:404});
     const result=await getPool().query(
       `INSERT INTO financial_operation_requests
@@ -110,7 +118,7 @@ export async function POST(request: NextRequest) {
        VALUES($1,$2,$3,$4,$5::numeric,$6,$7::jsonb,$8::jsonb,$9,$10,$11)
        ON CONFLICT(request_key) DO NOTHING
        RETURNING id,status,request_key,payload_sha256,requested_at,expires_at`,
-      [data.requestKey,session.user.id,data.operationType,data.assetCode,data.amount,data.subjectUserId,
+      [data.requestKey,session.user.id,data.operationType,data.assetCode,normalizeAmount(data.amount),data.subjectUserId,
        JSON.stringify(data.beneficiarySnapshot),JSON.stringify(data.operationPayload),payloadHash,data.evidenceReference,expiresAt.toISOString()]);
     if (!result.rowCount) {
       const prior=await getPool().query(
