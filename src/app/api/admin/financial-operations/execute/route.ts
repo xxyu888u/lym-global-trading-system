@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
         approvalRequestId: approved.id,
         operationType: approved.operation_type,
         payloadSha256: approved.payload_sha256,
-        evidenceReference: payload.invoiceReference ?? null,
+        evidenceReference: approved.evidence_reference,
         purpose,
         externalRailExecuted: false,
       },
