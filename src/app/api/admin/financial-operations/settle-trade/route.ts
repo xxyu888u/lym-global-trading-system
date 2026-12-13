@@ -121,10 +121,21 @@ export async function POST(request: NextRequest) {
     const feeMinor = (quoteMinor * 100n + 9999n) / 10000n;
     if (feeMinor <= 0n || feeMinor >= quoteMinor) throw new Error("SETTLEMENT_FEE_OUT_OF_RANGE");
 
-    const buyerBase = await getUserAssetAccount(client, buyerUserId, match.base_asset);
-    const sellerBase = await getUserAssetAccount(client, sellerUserId, match.base_asset);
-    const buyerQuote = await getUserAssetAccount(client, buyerUserId, match.quote_asset);
-    const sellerQuote = await getUserAssetAccount(client, sellerUserId, match.quote_asset);
+    const accountKeys=[
+      {userId:buyerUserId,assetCode:match.base_asset},
+      {userId:sellerUserId,assetCode:match.base_asset},
+      {userId:buyerUserId,assetCode:match.quote_asset},
+      {userId:sellerUserId,assetCode:match.quote_asset},
+    ].sort((a,b)=>a.userId.localeCompare(b.userId)||a.assetCode.localeCompare(b.assetCode));
+    const accountMap=new Map<string,string>();
+    for(const key of accountKeys) {
+      const mapKey=key.userId+":"+key.assetCode;
+      if(!accountMap.has(mapKey)) accountMap.set(mapKey,await getUserAssetAccount(client,key.userId,key.assetCode));
+    }
+    const buyerBase=accountMap.get(buyerUserId+":"+match.base_asset)!;
+    const sellerBase=accountMap.get(sellerUserId+":"+match.base_asset)!;
+    const buyerQuote=accountMap.get(buyerUserId+":"+match.quote_asset)!;
+    const sellerQuote=accountMap.get(sellerUserId+":"+match.quote_asset)!;
     const feeRevenue = await getSystemAssetAccount(client, "TRADE_FEE_REVENUE", match.quote_asset);
 
     const entries = [
