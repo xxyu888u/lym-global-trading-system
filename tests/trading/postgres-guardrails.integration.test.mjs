@@ -84,6 +84,29 @@ test("PostgreSQL trading and financial approval guardrails", { skip: !enabled },
       /LYM_ORDER_MUST_START_BEFORE_RISK_APPROVAL/
     );
 
+    const concurrentMaker = await createAcceptedOrder(seller,"sell","concurrent-maker-"+suffix);
+    const concurrentBuyerA = await createAcceptedOrder(buyer,"buy","concurrent-buyer-a-"+suffix);
+    const concurrentBuyerB = await createAcceptedOrder(founder,"buy","concurrent-buyer-b-"+suffix);
+    const attempts = await Promise.allSettled([
+      pool.query(
+        `INSERT INTO trade_matches(venue_code,venue_execution_id,instrument_id,maker_order_id,taker_order_id,
+          price,quantity,quote_notional,fee_rate_bps,fee_amount,fee_payer_policy,execution_mode)
+         VALUES('LYM_INTERNAL',$1,$2,$3,$4,100,2,200,100,2,'unassigned','paper')`,
+        ["concurrent-fill-a-"+suffix,instrumentId,concurrentMaker,concurrentBuyerA]
+      ),
+      pool.query(
+        `INSERT INTO trade_matches(venue_code,venue_execution_id,instrument_id,maker_order_id,taker_order_id,
+          price,quantity,quote_notional,fee_rate_bps,fee_amount,fee_payer_policy,execution_mode)
+         VALUES('LYM_INTERNAL',$1,$2,$3,$4,100,2,200,100,2,'unassigned','paper')`,
+        ["concurrent-fill-b-"+suffix,instrumentId,concurrentMaker,concurrentBuyerB]
+      ),
+    ]);
+    assert.equal(attempts.filter((item)=>item.status==="fulfilled").length,1);
+    assert.equal(attempts.filter((item)=>item.status==="rejected").length,1);
+    const concurrentState=await pool.query(
+      "SELECT o.id,o.status,COALESCE(sum(m.quantity),0)::text AS filled FROM trade_orders o LEFT JOIN trade_matches m ON m.maker_order_id=o.id OR m.taker_order_id=o.id WHERE o.id=ANY($1::uuid[]) GROUP BY o.id,o.status",
+      [[concurrentMaker,concurrentBuyerA,concurrentBuyerB]]);
+    assert.equal(concurrentState.rows.filter((row)=>row.id===concurrentMaker && row.status==="filled" && row.filled==="2.000000000000000000").length,1);
     const request = await pool.query(
       `INSERT INTO financial_operation_requests(request_key,requester_user_id,operation_type,asset_code,amount,
         subject_user_id,beneficiary_snapshot,operation_payload,payload_sha256,evidence_reference,expires_at)
