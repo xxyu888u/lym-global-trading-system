@@ -39,7 +39,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER trade_risk_decision_insert_guard
 BEFORE INSERT ON trade_risk_decisions
