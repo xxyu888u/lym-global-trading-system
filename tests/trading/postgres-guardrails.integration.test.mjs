@@ -17,6 +17,79 @@ test("PostgreSQL trading and financial approval guardrails", { skip: !enabled },
       await pool.query("INSERT INTO member_profiles(id,role,status) VALUES($1,'member','active')",[id]);
     }
 
+    const sellerAsset = await pool.query(
+      "SELECT id FROM asset_accounts WHERE account_kind='user' AND owner_user_id=$1 AND asset_code='USD'",
+      [seller]
+    );
+    const depositClearing = await pool.query(
+      "SELECT id FROM asset_accounts WHERE account_kind='system' AND system_code='DEPOSIT_CLEARING' AND asset_code='USD'"
+    );
+    const withdrawalPayable = await pool.query(
+      "SELECT id FROM asset_accounts WHERE account_kind='system' AND system_code='WITHDRAWAL_PAYABLE' AND asset_code='USD'"
+    );
+    assert.equal(sellerAsset.rowCount,1);
+    assert.equal(depositClearing.rowCount,1);
+    assert.equal(withdrawalPayable.rowCount,1);
+    const ledgerClient=await pool.connect();
+    let depositTransactionId;
+    try {
+      await ledgerClient.query("BEGIN");
+      const tx=await ledgerClient.query(
+        "INSERT INTO asset_transactions(idempotency_key,transaction_type,created_by,metadata) VALUES($1,'deposit',$2,'{}'::jsonb) RETURNING id",
+        ["ci-ledger-deposit-"+suffix,founder]
+      );
+      depositTransactionId=tx.rows[0].id;
+      await ledgerClient.query(
+        "INSERT INTO asset_ledger_entries(transaction_id,account_id,amount_minor) VALUES($1,$2,10000),($1,$3,-10000)",
+        [depositTransactionId,sellerAsset.rows[0].id,depositClearing.rows[0].id]
+      );
+      await ledgerClient.query("COMMIT");
+    } catch (error) {
+      await ledgerClient.query("ROLLBACK").catch(()=>undefined);
+      throw error;
+    } finally { ledgerClient.release(); }
+    const balance=await pool.query(
+      "SELECT balance_minor::text FROM user_asset_balances WHERE user_id=$1 AND asset_code='USD'",
+      [seller]
+    );
+    assert.equal(balance.rows[0].balance_minor,"10000");
+    await assert.rejects(
+      pool.query("UPDATE asset_ledger_entries SET amount_minor=9999 WHERE transaction_id=$1",[depositTransactionId]),
+      /LYM_LEDGER_IS_APPEND_ONLY/
+    );
+
+    const insufficient=await pool.connect();
+    try {
+      await insufficient.query("BEGIN");
+      const tx=await insufficient.query(
+        "INSERT INTO asset_transactions(idempotency_key,transaction_type,created_by,metadata) VALUES($1,'withdrawal',$2,'{}'::jsonb) RETURNING id",
+        ["ci-ledger-overdraft-"+suffix,founder]
+      );
+      await insufficient.query(
+        "INSERT INTO asset_ledger_entries(transaction_id,account_id,amount_minor) VALUES($1,$2,-10001),($1,$3,10001)",
+        [tx.rows[0].id,sellerAsset.rows[0].id,withdrawalPayable.rows[0].id]
+      );
+      await assert.rejects(insufficient.query("COMMIT"),/LYM_INSUFFICIENT_ASSET_BALANCE/);
+      await insufficient.query("ROLLBACK").catch(()=>undefined);
+    } finally { insufficient.release(); }
+
+    await pool.query(
+      "UPDATE user_asset_controls SET is_frozen=true,freeze_reason='CI frozen account test',frozen_by=$2,frozen_at=now() WHERE user_id=$1",
+      [seller,founder]
+    );
+    await assert.rejects(
+      pool.query(
+        `INSERT INTO asset_ledger_entries(transaction_id,account_id,amount_minor)
+         SELECT gen_random_uuid(),$1,100 FROM asset_accounts WHERE id=$1`,
+        [sellerAsset.rows[0].id]
+      ),
+      /LYM_ASSETS_FROZEN/
+    );
+    await pool.query(
+      "UPDATE user_asset_controls SET is_frozen=false,freeze_reason=NULL,frozen_by=NULL,frozen_at=NULL WHERE user_id=$1",
+      [seller]
+    );
+
     const instrument = await pool.query(
       `INSERT INTO trade_instruments(venue_code,instrument_code,base_asset,quote_asset,instrument_type,status,live_enabled)
        VALUES('LYM_INTERNAL',$1,'TST','USD','spot','active',false) RETURNING id`,
