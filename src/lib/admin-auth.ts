@@ -57,3 +57,27 @@ export async function hasAdminAccess(): Promise<boolean> {
 export function isAdminAuthConfigured(): boolean {
   return idsFromEnv("ADMIN_USER_IDS").length > 0;
 }
+
+
+/** Exactly one separately provisioned AI operator may access the AI management workspace. */
+export async function hasAIManagerAccess(): Promise<boolean> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  const userId = session?.user?.id;
+  const configured = (process.env.AI_MANAGER_USER_ID || "").split(",").map(v => v.trim()).filter(Boolean);
+  if (!userId || configured.length !== 1 || configured[0] !== userId) return false;
+  if (getUniqueFounderUserId() === userId || idsFromEnv("ADMIN_USER_IDS").includes(userId)) return false;
+  try {
+    const result = await getPool().query(
+      `SELECT EXISTS (
+         SELECT 1 FROM "user" u
+         JOIN member_profiles mp ON mp.id=u.id
+         WHERE u.id=$1 AND u.role='ai_operator' AND mp.role='ai_operator'
+           AND u.status='active' AND mp.status='active'
+       ) AS allowed`,
+      [userId]
+    );
+    return Boolean(result.rows[0]?.allowed);
+  } catch {
+    return false;
+  }
+}
