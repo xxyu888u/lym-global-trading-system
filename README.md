@@ -66,6 +66,7 @@ Configure server-only values in Vercel encrypted environment variables:
 
 Never commit secrets or expose them through `NEXT_PUBLIC_*` variables.
 
+A change to `SUPER_ADMIN_USER_IDS` applies only to deployments built after that environment-variable change. After updating the allowlist, trigger a new production deployment and verify that the intended account is active in the database before treating founder access as enabled. The allowlist must contain exactly one user ID.
 
 ## Account entry updates
 
