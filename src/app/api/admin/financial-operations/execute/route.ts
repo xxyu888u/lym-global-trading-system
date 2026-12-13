@@ -67,6 +67,13 @@ export async function POST(request: NextRequest) {
     const purpose = typeof payload.purpose === "string" ? payload.purpose : "";
     if (purpose.length < 3) throw new Error("FINANCIAL_OPERATION_PURPOSE_MISSING");
 
+    const subject = await client.query(
+      `SELECT u.id FROM "user" u JOIN member_profiles mp ON mp.id=u.id
+        WHERE u.id=$1 AND u.role='member' AND mp.role='member'
+          AND u.status='active' AND mp.status='active' FOR UPDATE OF u,mp`,
+      [approved.subject_user_id]
+    );
+    if (!subject.rowCount) throw new Error("FINANCIAL_SUBJECT_NOT_ELIGIBLE");
     const scale = await getAssetScale(client, approved.asset_code);
     const amountMinor = toMinorUnits(approved.amount, scale);
     const entries: Array<{ accountId: string; amountMinor: bigint }> = [];
