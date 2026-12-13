@@ -202,9 +202,9 @@ test("PostgreSQL trading and financial approval guardrails", { skip: !enabled },
     const request = await pool.query(
       `INSERT INTO financial_operation_requests(request_key,requester_user_id,operation_type,asset_code,amount,
         subject_user_id,beneficiary_snapshot,operation_payload,payload_sha256,evidence_reference,expires_at)
-       VALUES($1,$2,'withdrawal','USD',25,$3,'{"beneficiaryReference":"opaque-beneficiary-ref"}'::jsonb,
+       VALUES($1,$2,'deposit_credit','USD',25,$3,'{"beneficiaryReference":"opaque-beneficiary-ref"}'::jsonb,
         '{"purpose":"CI test"}'::jsonb,repeat('a',64),'ci-evidence-ref',now()+interval '1 day')
-       RETURNING id`,
+       RETURNING id,payload_sha256`,
       ["request-"+suffix,seller,buyer]
     );
     const requestId=request.rows[0].id;
@@ -225,12 +225,47 @@ test("PostgreSQL trading and financial approval guardrails", { skip: !enabled },
       pool.query("UPDATE financial_operation_requests SET amount=26 WHERE id=$1",[requestId]),
       /LYM_FINANCIAL_REQUEST_PAYLOAD_IMMUTABLE/
     );
-    await pool.query(
-      "UPDATE financial_operation_requests SET status='consumed',consumed_at=now(),execution_reference=$2 WHERE id=$1",
-      [requestId,"ci-execution-"+suffix]
+    const buyerAsset=await pool.query(
+      "SELECT id FROM asset_accounts WHERE account_kind='user' AND owner_user_id=$1 AND asset_code='USD'",
+      [buyer]
     );
+    const approvalClient=await pool.connect();
+    let financialTransactionId;
+    try {
+      await approvalClient.query("BEGIN");
+      await approvalClient.query(
+        "UPDATE financial_operation_requests SET status='consumed',consumed_at=now(),execution_reference=$2 WHERE id=$1 AND status='approved'",
+        [requestId,"ci-execution-"+suffix]
+      );
+      const tx=await approvalClient.query(
+        "INSERT INTO asset_transactions(idempotency_key,transaction_type,external_reference,created_by,metadata) VALUES($1,'deposit',$2,$3,'{}'::jsonb) RETURNING id",
+        ["financial-approval:"+requestId,"ci-execution-"+suffix,founder]
+      );
+      financialTransactionId=tx.rows[0].id;
+      await approvalClient.query(
+        "INSERT INTO asset_ledger_entries(transaction_id,account_id,amount_minor) VALUES($1,$2,2500),($1,$3,-2500)",
+        [financialTransactionId,buyerAsset.rows[0].id,depositClearing.rows[0].id]
+      );
+      await approvalClient.query(
+        `INSERT INTO asset_operation_executions
+          (approval_request_id,asset_transaction_id,operation_type,payload_sha256,executed_by,execution_reference)
+         VALUES($1,$2,'deposit_credit',$3,$4,$5)`,
+        [requestId,financialTransactionId,request.rows[0].payload_sha256,founder,"ci-execution-"+suffix]
+      );
+      await approvalClient.query("COMMIT");
+    } catch(error) {
+      await approvalClient.query("ROLLBACK").catch(()=>undefined);
+      throw error;
+    } finally { approvalClient.release(); }
     const financialEvents=await pool.query("SELECT count(*)::int AS n FROM financial_operation_events WHERE request_id=$1",[requestId]);
     assert.equal(financialEvents.rows[0].n,3);
+    const buyerBalance=await pool.query(
+      "SELECT balance_minor::text FROM user_asset_balances WHERE user_id=$1 AND asset_code='USD'",
+      [buyer]
+    );
+    assert.equal(buyerBalance.rows[0].balance_minor,"2500");
+    const execution=await pool.query("SELECT count(*)::int AS n FROM asset_operation_executions WHERE approval_request_id=$1",[requestId]);
+    assert.equal(execution.rows[0].n,1);
   } finally {
     await pool.end();
   }
