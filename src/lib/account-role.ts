@@ -1,7 +1,7 @@
 import { getPool } from "@/lib/db";
 import { getUniqueFounderUserId } from "@/lib/admin-auth";
 
-export type AccountRole = "founder" | "admin" | "member" | "user";
+export type AccountRole = "founder" | "ai_manager" | "admin" | "member" | "user";
 export type MembershipTier = "daily" | "monthly" | "yearly" | "lifetime";
 
 /** Resolve privileges from trusted server-side identity and entitlement records only. */
@@ -28,6 +28,12 @@ export async function resolveAccountRole(userId: string): Promise<{
 
   if (getUniqueFounderUserId() === userId) {
     return { role: "founder", membershipTier: "lifetime" };
+  }
+
+  const aiManagerIds = (process.env.AI_MANAGER_USER_ID || "").split(",").map((value) => value.trim()).filter(Boolean);
+  if (aiManagerIds.length === 1 && aiManagerIds[0] === userId &&
+      user?.role === "ai_operator" && profile?.role === "ai_operator") {
+    return { role: "ai_manager", membershipTier: null };
   }
 
   const adminIds = (process.env.ADMIN_USER_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
