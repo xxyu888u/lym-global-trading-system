@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { headers } from "next/headers";
 
 const siteUrl = "https://lym-global-trading-system.vercel.app";
 const siteDescription = "LYM 全球数字平台，提供品牌展示、广告合作、会员服务与公开市场数据工具。";
@@ -34,6 +35,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="zh-CN"><body>{children}</body></html>;
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = (await headers()).get("x-locale") === "en" ? "en" : "zh-CN";
+  return <html lang={locale}><body>{children}</body></html>;
 }
