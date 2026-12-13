@@ -122,13 +122,3 @@ BEGIN
   RETURN NULL;
 END;
 $$;
-
-CREATE OR REPLACE VIEW user_asset_balances AS
-SELECT a.owner_user_id AS user_id,a.asset_code,d.asset_scale,
-       COALESCE(sum(e.amount_minor),0)::bigint AS balance_minor,
-       count(e.id)::bigint AS ledger_entry_count
-  FROM asset_accounts a
-  JOIN asset_definitions d ON d.asset_code=a.asset_code
-  LEFT JOIN asset_ledger_entries e ON e.account_id=a.id
- WHERE a.account_kind='user'
- GROUP BY a.owner_user_id,a.asset_code,d.asset_scale;
