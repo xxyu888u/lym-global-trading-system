@@ -23,7 +23,7 @@ export default function Home() {
     <nav className="nav wrap">
       <Link className="brand" href="/">LYM<span>全球交易系统</span></Link>
       <div className="navlinks"><a href="#services">平台服务</a><a href="#membership">会员服务</a><a href="#advertise">广告合作</a></div>
-      <div className="navlinks"><Link className="nav-auth nav-auth-primary" href="/auth">登录 / 注册</Link></div>
+      <div className="navlinks"><Link href="/en">EN</Link><Link className="nav-auth nav-auth-primary" href="/auth">登录 / 注册</Link></div>
     </nav>
     <section className="hero wrap">
       <div className="eyebrow">LYM GLOBAL TRADING SYSTEM</div>
