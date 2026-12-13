@@ -147,11 +147,11 @@ export async function submitPaperLimitOrder(userId: string, input: PaperOrderInp
     const availableUnits = candidates.rows.reduce((sum, row) => sum + toUnits(row.remaining), 0n);
     if (input.timeInForce === "FOK" && availableUnits < requestedUnits) {
       await client.query(
-        "UPDATE trade_orders SET status='rejected',rejection_code='FOK_NOT_FULLY_FILLABLE',updated_at=now() WHERE id=$1",
+        "UPDATE trade_orders SET status='canceled',rejection_code='FOK_NOT_FULLY_FILLABLE',updated_at=now() WHERE id=$1",
         [order.id]
       );
       await client.query("COMMIT");
-      return { duplicate: false, order: { ...order, status: "rejected" }, fills: [], reason: "FOK_NOT_FULLY_FILLABLE", executionMode: "paper" as const };
+      return { duplicate: false, order: { ...order, status: "canceled" }, fills: [], reason: "FOK_NOT_FULLY_FILLABLE", executionMode: "paper" as const };
     }
 
     let remainingUnits = requestedUnits;
