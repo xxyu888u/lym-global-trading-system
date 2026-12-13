@@ -27,7 +27,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS trade_risk_decisions_order_once_idx
   ON trade_risk_decisions(order_id);
 
 CREATE OR REPLACE FUNCTION lym_trade_risk_insert_guard() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $$
 DECLARE current_status text;
 BEGIN
   SELECT status INTO current_status FROM trade_orders WHERE id=NEW.order_id FOR UPDATE;
