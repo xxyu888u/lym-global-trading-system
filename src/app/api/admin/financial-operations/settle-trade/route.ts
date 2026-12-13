@@ -35,6 +35,20 @@ export async function POST(request: NextRequest) {
   const client = await getPool().connect();
   try {
     await client.query("BEGIN");
+    const prior = await client.query(
+      `SELECT s.id,s.trade_match_id,s.asset_transaction_id,t.external_reference
+         FROM trade_settlement_executions s
+         JOIN asset_transactions t ON t.id=s.asset_transaction_id
+        WHERE s.approval_request_id=$1
+        FOR UPDATE OF s`,
+      [parsed.data.requestId]
+    );
+    if (prior.rowCount) {
+      if (prior.rows[0].external_reference !== parsed.data.executionReference) throw new Error("TRADE_SETTLEMENT_REPLAY_MISMATCH");
+      await client.query("COMMIT");
+      return NextResponse.json({ ok:true,duplicate:true,settlementId:prior.rows[0].id,
+        tradeMatchId:prior.rows[0].trade_match_id,assetTransactionId:prior.rows[0].asset_transaction_id });
+    }
     const approved = await consumeFounderApprovedFinancialOperation(client, {
       requestId: parsed.data.requestId,
       executionReference: parsed.data.executionReference,
@@ -157,6 +171,7 @@ export async function POST(request: NextRequest) {
       SETTLEMENT_APPROVAL_SCOPE_INVALID:"结算审批缺少成交编号或服务费承担方。",
       TRADE_MATCH_NOT_FOUND:"成交记录不存在。",
       TRADE_MATCH_ALREADY_SETTLED:"该成交已结算，不能重复入账。",
+      TRADE_SETTLEMENT_REPLAY_MISMATCH:"该审批已消费，但本次执行引用不一致。",
       PAPER_MATCH_CANNOT_MOVE_REAL_ASSETS:"模拟成交不能触发真实资产结算。",
       LIVE_TRADING_GATE_CLOSED:"真实交易安全开关未开放。",
       INSTRUMENT_NOT_LIVE_ENABLED:"该交易品种未获真实交易授权。",
