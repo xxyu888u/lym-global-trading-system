@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "用户工作台", robots: { index: false, follow: false } };
-
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { resolveAccountRole } from "@/lib/account-role";
 import LogoutButton from "./logout-button";
+export const metadata: Metadata = { title: "用户工作台", robots: { index: false, follow: false } };
+
 
 const tierNames = { daily: "每日会员", monthly: "月度会员", yearly: "年度会员", lifetime: "永久会员" } as const;
 const plans = [
