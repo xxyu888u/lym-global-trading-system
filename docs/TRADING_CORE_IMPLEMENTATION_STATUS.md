@@ -32,6 +32,7 @@
 - PostgreSQL migrations were applied to isolated Neon acceptance branch `br-dawn-tree-biidqid7`, not production.
 - Isolated database smoke test matched two paper orders; both reached filled state and generated order events.
 - Isolated PostgreSQL rejected self-trading, invalid state transitions, duplicate risk decisions, and attempts to mutate match/event/risk rows.
+- CI PostgreSQL integration suite also tests concurrent takers competing for one resting order, asserting only one fill can consume the available quantity.
 - GitHub Actions run `49094622208` passed: PostgreSQL migration setup, dependency audit (0 vulnerabilities), 21 tests (0 failures, 0 skipped), TypeScript check, and Next.js production build.
 - A newer CI run is required after the latest CI-only Better Auth secret adjustment.
 
