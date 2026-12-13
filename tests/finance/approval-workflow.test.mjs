@@ -5,6 +5,11 @@ import { readFile } from "node:fs/promises";
 const route = await readFile(new URL("../../src/app/api/admin/financial-operations/route.ts", import.meta.url), "utf8");
 const service = await readFile(new URL("../../src/lib/finance/approval.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../../db/migrations/20261213_founder_financial_approval_workflow.sql", import.meta.url), "utf8");
+const executeRoute = await readFile(new URL("../../src/app/api/admin/financial-operations/execute/route.ts", import.meta.url), "utf8");
+const settleRoute = await readFile(new URL("../../src/app/api/admin/financial-operations/settle-trade/route.ts", import.meta.url), "utf8");
+const ledger = await readFile(new URL("../../src/lib/finance/ledger.ts", import.meta.url), "utf8");
+const ledgerMigration = await readFile(new URL("../../db/migrations/20261213_financial_ledger_posting_foundation.sql", import.meta.url), "utf8");
+const assetMigration = await readFile(new URL("../../db/migrations/20261213_internal_asset_ledger_and_freeze.sql", import.meta.url), "utf8");
 
 test("financial approval requests are created without moving funds", () => {
   assert.match(route, /fundsMoved:false/);
@@ -39,4 +44,35 @@ test("financial request payload and event records are immutable at database leve
   assert.match(migration, /LYM_FINANCIAL_EVENTS_APPEND_ONLY/);
   assert.match(migration, /LYM_FINANCIAL_SELF_APPROVAL_FORBIDDEN/);
   assert.match(migration, /LYM_FINANCIAL_INVALID_STATE_TRANSITION/);
+});
+
+test("Founder execution consumes an exact approval and posts balanced ledger entries atomically", () => {
+  assert.match(executeRoute, /hasSuperAdminAccess\(\)/);
+  assert.match(executeRoute, /consumeFounderApprovedFinancialOperation/);
+  assert.match(executeRoute, /BEGIN/);
+  assert.match(executeRoute, /COMMIT/);
+  assert.match(executeRoute, /ROLLBACK/);
+  assert.match(executeRoute, /asset_operation_executions/);
+  assert.match(executeRoute, /externalRailExecuted: false/);
+  assert.match(ledger, /LEDGER_TRANSACTION_NOT_BALANCED/);
+  assert.match(ledger, /AMOUNT_EXCEEDS_ASSET_PRECISION/);
+});
+
+test("real trade settlement requires a live match, active release gate and exact 1 percent fee approval", () => {
+  assert.match(settleRoute, /execution_mode !== "live"/);
+  assert.match(settleRoute, /live_execution_enabled/);
+  assert.match(settleRoute, /kill_switch_engaged/);
+  assert.match(settleRoute, /feeRateBps:100/);
+  assert.match(settleRoute, /trade_settlement_executions/);
+  assert.match(settleRoute, /PAPER_MATCH_CANNOT_MOVE_REAL_ASSETS/);
+  assert.match(settleRoute, /externalRailExecuted:false/);
+});
+
+test("ledger database protections are append-only, balanced, frozen-account and concurrency aware", () => {
+  assert.match(assetMigration, /LYM_LEDGER_IS_APPEND_ONLY/);
+  assert.match(assetMigration, /LYM_ASSETS_FROZEN/);
+  assert.match(assetMigration, /LYM_INSUFFICIENT_ASSET_BALANCE/);
+  assert.match(ledgerMigration, /LYM_ASSET_OPERATION_EXECUTIONS_APPEND_ONLY/);
+  assert.match(ledgerMigration, /LYM_TRADE_SETTLEMENT_EXECUTIONS_APPEND_ONLY/);
+  assert.match(ledgerMigration, /FOR UPDATE OF a/);
 });
