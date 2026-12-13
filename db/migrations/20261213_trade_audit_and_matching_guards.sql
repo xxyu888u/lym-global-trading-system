@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS trade_matches (
   quote_notional numeric(38,18) NOT NULL CHECK (quote_notional > 0),
   fee_rate_bps integer NOT NULL DEFAULT 100 CHECK (fee_rate_bps = 100),
   fee_amount numeric(38,18) NOT NULL CHECK (fee_amount >= 0),
-  fee_payer_policy varchar(12) NOT NULL CHECK (fee_payer_policy IN ('buyer','seller','split')),
+  fee_payer_policy varchar(12) NOT NULL CHECK (fee_payer_policy IN ('buyer','seller','split','unassigned')),
   execution_mode varchar(12) NOT NULL DEFAULT 'paper' CHECK (execution_mode = 'paper'),
   executed_at timestamptz NOT NULL DEFAULT now(),
   CHECK (maker_order_id <> taker_order_id),
