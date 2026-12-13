@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "LYM 广告合作与品牌推广",
     description: "申请首页横幅、精选展示卡与品牌赞助展示位。",
-    url: "https://lym-global-trading-system.vercel.app/advertise",
+    url: "https://lym-global-trading-system-li6902381-8583.vercel.app/advertise",
     type: "website"
   }
 };
