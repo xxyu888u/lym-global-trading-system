@@ -17,7 +17,7 @@ const plans = [
 ];
 
 export default function Home() {
-  const structuredData = { "@context": "https://schema.org", "@type": "WebSite", name: "LYM 全球交易系统", alternateName: "LYM Global", url: "https://lym-global-trading-system.vercel.app", description: "LYM 全球数字平台，提供品牌展示、广告合作、会员服务与公开市场数据工具。", inLanguage: "zh-CN" };
+  const structuredData = { "@context": "https://schema.org", "@type": "WebSite", name: "LYM 全球交易系统", alternateName: "LYM Global", url: "https://lym-global-trading-system-li6902381-8583.vercel.app", description: "LYM 全球数字平台，提供品牌展示、广告合作、会员服务与公开市场数据工具。", inLanguage: "zh-CN" };
   return <main>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
     <nav className="nav wrap">
