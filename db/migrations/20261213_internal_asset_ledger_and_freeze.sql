@@ -191,10 +191,9 @@ INSERT INTO asset_accounts(account_kind,owner_user_id,asset_code)
 SELECT 'user',id,'USD' FROM member_profiles ON CONFLICT DO NOTHING;
 
 CREATE OR REPLACE VIEW user_asset_balances AS
-SELECT a.owner_user_id AS user_id,a.asset_code,
+SELECT a.owner_user_id AS user_id,a.asset_code,d.asset_scale,
        COALESCE(sum(e.amount_minor),0)::bigint AS balance_minor,
-       count(e.id)::bigint AS ledger_entry_count,
-       d.asset_scale
+       count(e.id)::bigint AS ledger_entry_count
   FROM asset_accounts a
   JOIN asset_definitions d ON d.asset_code=a.asset_code
   LEFT JOIN asset_ledger_entries e ON e.account_id=a.id
