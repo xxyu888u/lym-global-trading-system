@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const conditionId = request.nextUrl.searchParams.get("conditionId") || "";
   if (!/^0x[a-fA-F0-9]{64}$/.test(conditionId)) return NextResponse.json({ error: "Invalid market condition ID" }, { status: 400 });
   const tradesUrl = new URL("https://data-api.polymarket.com/trades");
