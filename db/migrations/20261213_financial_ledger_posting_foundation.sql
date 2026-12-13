@@ -16,10 +16,38 @@ CROSS JOIN (VALUES
   ('FEE_REVENUE'),
   ('REFUND_CLEARING'),
   ('CUSTODY_SETTLEMENT'),
-  ('TRADE_FEE_REVENUE')
+  ('TRADE_FEE_REVENUE'),
+  ('TRADE_HOLD')
 ) AS codes(system_code)
 WHERE d.status='active'
 ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS asset_withdrawal_releases (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  withdrawal_approval_request_id uuid NOT NULL UNIQUE
+    REFERENCES financial_operation_requests(id) ON DELETE RESTRICT,
+  release_approval_request_id uuid NOT NULL UNIQUE
+    REFERENCES financial_operation_requests(id) ON DELETE RESTRICT,
+  asset_transaction_id uuid NOT NULL UNIQUE
+    REFERENCES asset_transactions(id) ON DELETE RESTRICT,
+  withdrawal_execution_reference varchar(160) NOT NULL UNIQUE,
+  release_execution_reference varchar(160) NOT NULL UNIQUE,
+  amount_minor bigint NOT NULL CHECK (amount_minor > 0),
+  asset_code varchar(24) NOT NULL REFERENCES asset_definitions(asset_code),
+  released_by text NOT NULL REFERENCES "user"(id) ON DELETE RESTRICT,
+  evidence_reference varchar(255) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE OR REPLACE FUNCTION lym_asset_withdrawal_release_append_only()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  RAISE EXCEPTION 'LYM_ASSET_WITHDRAWAL_RELEASES_APPEND_ONLY' USING ERRCODE='55000';
+END;
+$;
+DROP TRIGGER IF EXISTS asset_withdrawal_releases_immutable ON asset_withdrawal_releases;
+CREATE TRIGGER asset_withdrawal_releases_immutable
+BEFORE UPDATE OR DELETE ON asset_withdrawal_releases
+FOR EACH ROW EXECUTE FUNCTION lym_asset_withdrawal_release_append_only();
 
 CREATE TABLE IF NOT EXISTS asset_operation_executions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -117,6 +145,22 @@ BEGIN
     ) < 0
   ) THEN
     RAISE EXCEPTION 'LYM_INSUFFICIENT_ASSET_BALANCE' USING ERRCODE='23514';
+  END IF;
+
+  IF EXISTS (
+    SELECT a.id
+      FROM asset_ledger_entries e
+      JOIN asset_accounts a ON a.id=e.account_id
+     WHERE e.transaction_id=NEW.id AND a.account_kind='system'
+       AND a.system_code IN ('WITHDRAWAL_PAYABLE','TRADE_HOLD')
+     GROUP BY a.id
+    HAVING (
+      SELECT COALESCE(sum(all_entries.amount_minor),0)
+        FROM asset_ledger_entries all_entries
+       WHERE all_entries.account_id=a.id
+    ) < 0
+  ) THEN
+    RAISE EXCEPTION 'LYM_NEGATIVE_SYSTEM_RESERVE' USING ERRCODE='23514';
   END IF;
 
   RETURN NULL;
