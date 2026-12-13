@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+export const metadata: Metadata = { title: "用户工作台", robots: { index: false, follow: false } };
+
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
