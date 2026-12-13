@@ -23,6 +23,28 @@ CREATE TRIGGER trade_risk_decisions_immutable
 BEFORE UPDATE OR DELETE ON trade_risk_decisions
 FOR EACH ROW EXECUTE FUNCTION lym_trade_reject_mutation();
 
+CREATE UNIQUE INDEX IF NOT EXISTS trade_risk_decisions_order_once_idx
+  ON trade_risk_decisions(order_id);
+
+CREATE OR REPLACE FUNCTION lym_trade_risk_insert_guard() RETURNS trigger
+LANGUAGE plpgsql AS $
+DECLARE current_status text;
+BEGIN
+  SELECT status INTO current_status FROM trade_orders WHERE id=NEW.order_id FOR UPDATE;
+  IF NOT FOUND OR current_status <> 'pending_risk' THEN
+    RAISE EXCEPTION 'LYM_RISK_DECISION_REQUIRES_PENDING_ORDER' USING ERRCODE='55000';
+  END IF;
+  IF NEW.decision='allow' AND NOT (NEW.data_consistent AND NEW.evidence_complete AND NEW.logs_complete AND NEW.tools_healthy) THEN
+    RAISE EXCEPTION 'LYM_RISK_ALLOW_REQUIRES_COMPLETE_EVIDENCE' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER trade_risk_decision_insert_guard
+BEFORE INSERT ON trade_risk_decisions
+FOR EACH ROW EXECUTE FUNCTION lym_trade_risk_insert_guard();
+
 CREATE OR REPLACE FUNCTION lym_trade_order_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE allowed boolean := false;
@@ -30,6 +52,9 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.execution_mode <> 'paper' THEN
       RAISE EXCEPTION 'LYM_LIVE_EXECUTION_DISABLED' USING ERRCODE='55000';
+    END IF;
+    IF NEW.status NOT IN ('draft','pending_risk') OR NEW.risk_decision_id IS NOT NULL THEN
+      RAISE EXCEPTION 'LYM_ORDER_MUST_START_BEFORE_RISK_APPROVAL' USING ERRCODE='23514';
     END IF;
     RETURN NEW;
   END IF;
@@ -70,6 +95,20 @@ BEGIN
 
   IF NOT allowed THEN
     RAISE EXCEPTION 'LYM_INVALID_ORDER_STATE_TRANSITION' USING ERRCODE='23514';
+  END IF;
+
+  IF OLD.risk_decision_id IS NOT NULL AND NEW.risk_decision_id IS DISTINCT FROM OLD.risk_decision_id THEN
+    RAISE EXCEPTION 'LYM_ORDER_RISK_DECISION_IMMUTABLE' USING ERRCODE='55000';
+  END IF;
+  IF NEW.status IN ('accepted','partially_filled','filled') THEN
+    IF NEW.risk_decision_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM trade_risk_decisions rd
+       WHERE rd.id=NEW.risk_decision_id AND rd.order_id=NEW.id
+         AND rd.decision='allow' AND rd.data_consistent AND rd.evidence_complete
+         AND rd.logs_complete AND rd.tools_healthy
+    ) THEN
+      RAISE EXCEPTION 'LYM_ORDER_REQUIRES_COMPLETE_ALLOW_DECISION' USING ERRCODE='55000';
+    END IF;
   END IF;
   RETURN NEW;
 END;
