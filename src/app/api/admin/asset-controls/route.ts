@@ -22,6 +22,7 @@ export async function GET() {
        LEFT JOIN LATERAL (
          SELECT jsonb_agg(jsonb_build_object(
            'assetCode',v.asset_code,
+           'assetScale',v.asset_scale,
            'balanceMinor',v.balance_minor::text,
            'ledgerEntryCount',v.ledger_entry_count
          ) ORDER BY v.asset_code) AS assets
