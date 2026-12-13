@@ -11,7 +11,7 @@ export default function Advertise(){
     catch(x){setStatus(x instanceof Error?x.message:"提交失败，请稍后重试。");}
   }
   return <main className="wrap form-wrap">
-    <Link className="brand" href="/">LYM<span>全球平台</span></Link>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><Link className="brand" href="/">LYM<span>全球平台</span></Link><Link href="/en/advertise">English</Link></div>
     <div className="eyebrow" style={{marginTop:55}}>ADVERTISING & PARTNERSHIPS</div>
     <h1>让品牌获得全球曝光。</h1>
     <p>申请首页横幅、精选展示卡或品牌赞助位。提交报价需求无需注册账号；我们会先了解你的品牌、目标市场和推广周期，再确认可用位置与报价。</p>
@@ -20,7 +20,7 @@ export default function Advertise(){
       <p><strong>首页横幅</strong> · 面向首页访客的品牌展示</p>
       <p><strong>精选展示卡</strong> · 产品、服务或活动推荐</p>
       <p><strong>品牌赞助专区</strong> · 定制品牌合作展示</p>
-      <p className="admin-muted">价格按展示位置、周期和素材要求确认；提交申请不代表广告获批或已购买广告。</p>
+      <p className="admin-muted"><strong>标准挂牌价：US$200 / 广告位 / 月。</strong>具体档期、展示规格与素材要求以审核确认结果为准；提交申请不代表广告获批或已购买广告。</p>
     </div>
     <form className="form" onSubmit={submit}>
       <label>公司／品牌名称<input name="companyName" required minLength={2} maxLength={160} placeholder="请输入公司或品牌名称"/></label>

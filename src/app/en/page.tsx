@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+export const metadata: Metadata = {
+  title: "Global Market Data and Business Partnerships",
+  description: "LYM Global provides public market data tools, advertising partnerships and membership services.",
+  alternates: { canonical: "/en", languages: { "zh-CN": "/", "en-US": "/en" } },
+  openGraph: { title: "LYM Global", description: "Global market data tools and business partnerships.", url: "https://lym-global-trading-system.vercel.app/en", type: "website" }
+};
+const features = [
+  ["01","Public market data","Explore public prediction-market probabilities, historical prices and market movements."],
+  ["02","Advertising partnerships","Apply for homepage banners, featured cards and sponsored placements."],
+  ["03","Membership services","Review published membership plans and their currently available benefits."],
+  ["04","Account privacy","Use role-based access controls and auditable account operations. No absolute anonymity or security guarantee is made."],
+  ["05","Platform operations","Advertising applications, membership administration and operating reports are being developed in stages."],
+  ["06","Trading research","AI-assisted market research is under development. Real-money trading remains disabled pending independent security and compliance review."]
+];
+const plans=[["Daily","US$50","/ day"],["Monthly","US$250","/ month"],["Yearly","US$888","/ year"],["Lifetime","US$2,000","one-time"]];
+export default function EnglishHome(){
+ return <main>
+  <nav className="nav wrap"><Link className="brand" href="/en">LYM<span>GLOBAL</span></Link><div className="navlinks"><a href="#services">Services</a><a href="#membership">Membership</a><a href="#advertise">Advertising</a></div><div className="navlinks"><Link href="/">中文</Link><Link className="nav-auth nav-auth-primary" href="/auth">Sign in / Register</Link></div></nav>
+  <section className="hero wrap"><div className="eyebrow">LYM GLOBAL TRADING SYSTEM</div><h1>Connect global markets.<br/><em>See every opportunity.</em></h1><p className="lead">LYM Global provides public market data tools, advertising partnerships and membership services. Features are released in stages; availability is described transparently.</p><div className="actions"><Link className="button primary" href="/auth">Sign in / Register</Link><Link className="button secondary" href="/en/advertise">Apply for advertising</Link></div><div className="hero-foot"><span>LYM GLOBAL TRADING SYSTEM</span><span>Security first · Transparent operations · Phased release</span></div></section>
+  <section id="services" className="section wrap"><div className="section-head"><div><div className="eyebrow">SERVICES</div><h2>One platform.<br/><em>Global opportunities.</em></h2></div><p>Market data, AI research and asset services are being released in stages. Features that are not live are never represented as available.</p></div><div className="feature-grid">{features.map(([n,t,d])=><article className="feature" key={n}><div className="number">{n}</div><h3>{t}</h3><p>{d}</p></article>)}</div></section>
+  <section id="membership" className="section wrap"><div className="section-head"><div><div className="eyebrow">MEMBERSHIP</div><h2>Choose your<br/><em>membership plan.</em></h2></div><p>Published prices are shown below. Review the applicable benefits, payment, refund and renewal terms before purchase. Displayed prices do not mean online payment is enabled.</p></div><div className="feature-grid">{plans.map(([name,price,period])=><article className="feature" key={name}><div className="number">{name}</div><h3>{price}<span style={{fontSize:14,color:"var(--muted)"}}> {period}</span></h3><p>Membership benefits are subject to the published service terms.</p><Link className="button secondary" href="/auth">View membership services</Link></article>)}</div><p className="admin-intro" style={{marginTop:24}}>Free accounts have limited basic access. Membership privileges are activated only after payment is enabled and verified by the server.</p></section>
+  <section id="advertise" className="ad-section"><div className="wrap ad-inner"><div><div className="eyebrow">ADVERTISING & PARTNERSHIPS</div><h2>Bring your brand global.<br/><em>Build value together.</em></h2><p>Apply for homepage banners, featured cards or sponsored placements. Standard listed price: US$200 per placement per month.</p><Link className="button primary" href="/en/advertise">Submit a free inquiry ↗</Link></div><div className="ad-preview"><div className="preview-label">AD PLACEMENTS</div><div className="slot large"><span>01 / HOMEPAGE</span><strong>Homepage banner</strong></div><div className="slot-row"><div className="slot"><span>02 / FEATURED</span><strong>Featured card</strong></div><div className="slot"><span>03 / PARTNER</span><strong>Sponsored placement</strong></div></div></div></div></section>
+  <section className="section wrap"><div className="section-head"><div><div className="eyebrow">SECURITY & POLICY</div><h2>Clear permissions.<br/><em>Auditable operations.</em></h2></div><p>Administrator access is separately authorized. Sensitive account, financial and dispute actions require a valid basis, review and complete audit records. Real-money trading remains disabled until independent security, compliance and audit requirements are met.</p></div></section>
+  <footer className="footer wrap"><Link className="brand" href="/en">LYM<span>GLOBAL</span></Link><span>© {new Date().getFullYear()} LYM Global</span><span>Services are subject to published terms.</span><Link href="/">中文</Link></footer>
+ </main>;
+}
