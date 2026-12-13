@@ -39,11 +39,11 @@ CREATE TABLE IF NOT EXISTS asset_withdrawal_releases (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE OR REPLACE FUNCTION lym_asset_withdrawal_release_append_only()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'LYM_ASSET_WITHDRAWAL_RELEASES_APPEND_ONLY' USING ERRCODE='55000';
 END;
-$;
+$$;
 DROP TRIGGER IF EXISTS asset_withdrawal_releases_immutable ON asset_withdrawal_releases;
 CREATE TRIGGER asset_withdrawal_releases_immutable
 BEFORE UPDATE OR DELETE ON asset_withdrawal_releases
