@@ -17,7 +17,7 @@ function normalize(item: any) {
     id: String(item.id ?? item.conditionId), question: item.question,
     slug: typeof item.slug === "string" ? item.slug : "", conditionId: item.conditionId,
     outcomes, prices, tokenIds, volume24hr: Number(item.volume24hr ?? item.volume24hrClob ?? 0),
-    liquidity: Number(item.liquidityNum ?? item.liquidity ?? 0),
+    liquidity: Number(item.liquidityNum ?? item.liquidity ?? 0), updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : null,
     acceptingOrders: item.acceptingOrders === true, active: item.active === true, closed: item.closed === true
   };
 }
