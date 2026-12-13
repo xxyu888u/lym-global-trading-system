@@ -48,6 +48,7 @@ export default async function DashboardPage() {
         <article className="dashboard-card"><div className="dashboard-card-number">MEMBERSHIP</div><h3>会员中心</h3><p>{role === "founder" ? "创始人永久享有全部会员等级权益，无需购买或续费。" : "查看等级、价格、权益差异与会员规则。"}</p><Link href="/#membership">查看会员方案 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">RISK & SECURITY</div><h3>安全与风险规则</h3><p>风险处置须有证据、审计与独立复核；平台冻结须经创始人明确批准。</p><span>规则说明</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">MARKET TERMINAL</div><h3>实时行情分析终端</h3><p>连接真实交易所行情，查看实时价格、K线、盘口、成交量与技术指标；数据异常时自动停止分析。</p><Link href="/market">进入实时分析终端 ↗</Link></article>
+        <article className="dashboard-card"><div className="dashboard-card-number">POLYMARKET INTELLIGENCE</div><h3>预测市场情报终端</h3><p>公开 YES/NO 概率、市场搜索、历史价格、赔率异动提醒、公开大额成交与持有人数据。</p><Link href="/market/polymarket">进入预测市场终端 ↗</Link></article>
         <article className="dashboard-card"><div className="dashboard-card-number">P2P / CHAT</div><h3>点对点交易与加密聊天</h3><p>交易撮合、端到端加密聊天及纠纷流程仍在开发与合规验收中。</p><span>研发中 · 真实资金交易关闭</span></article>
         <article className="dashboard-card"><div className="dashboard-card-number">ASSETS</div><h3>资产与资金中心</h3><p>充值、提现、托管和资金转移功能尚未开放，不会收取未启用的费用。</p><span>安全审计前暂未开放</span></article>
       </div>
