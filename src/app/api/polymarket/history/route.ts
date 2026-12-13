@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const INTERVALS: Record<string, { interval: string; fidelity: number }> = {
@@ -7,6 +9,8 @@ const INTERVALS: Record<string, { interval: string; fidelity: number }> = {
   "max": { interval: "max", fidelity: 1440 }
 };
 export async function GET(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const tokenId = request.nextUrl.searchParams.get("tokenId") || "";
   const range = request.nextUrl.searchParams.get("range") || "1d";
   const config = INTERVALS[range];
