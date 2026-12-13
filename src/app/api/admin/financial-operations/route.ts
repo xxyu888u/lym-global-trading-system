@@ -114,11 +114,43 @@ export async function POST(request: NextRequest) {
           AND u.role='member' AND mp.role='member' AND u.id<>$2`,
       [data.subjectUserId,founderId]);
     if (!subject.rowCount) return NextResponse.json({error:"资金所属账号不存在或未激活。"},{status:404});
-    if (data.operationType === "internal_transfer" && !data.operationPayload.targetUserId) {
-      return NextResponse.json({error:"内部转账必须指定目标用户。"},{status:400});
+    if (!isAi && data.subjectUserId !== session.user.id) {
+      return NextResponse.json({error:"普通会员只能为自己的资金提交申请。"},{status:403});
     }
-    if (data.operationType === "settlement" && (!data.operationPayload.tradeMatchId || !data.operationPayload.feePayer)) {
-      return NextResponse.json({error:"成交结算必须绑定成交编号和1%服务费承担方。"},{status:400});
+    if (data.operationType === "internal_transfer") {
+      const targetUserId=data.operationPayload.targetUserId;
+      if (!targetUserId || targetUserId===data.subjectUserId) {
+        return NextResponse.json({error:"内部转账必须指定不同的目标用户。"},{status:400});
+      }
+      const target=await getPool().query(
+        `SELECT u.id FROM "user" u JOIN member_profiles mp ON mp.id=u.id
+          WHERE u.id=$1 AND u.role='member' AND mp.role='member'
+            AND u.status='active' AND mp.status='active'`,
+        [targetUserId]);
+      if(!target.rowCount) return NextResponse.json({error:"内部转账目标账号不存在或未激活。"},{status:404});
+    }
+    if (data.operationType === "settlement") {
+      const matchId=data.operationPayload.tradeMatchId;
+      const feePayer=data.operationPayload.feePayer;
+      if (!matchId || !feePayer) {
+        return NextResponse.json({error:"成交结算必须绑定成交编号和1%服务费承担方。"},{status:400});
+      }
+      const match=await getPool().query(
+        `SELECT m.execution_mode,m.quote_notional::text,maker.user_id AS maker_user_id,maker.side AS maker_side,
+                taker.user_id AS taker_user_id,taker.side AS taker_side
+           FROM trade_matches m JOIN trade_orders maker ON maker.id=m.maker_order_id
+           JOIN trade_orders taker ON taker.id=m.taker_order_id WHERE m.id=$1`,
+        [matchId]);
+      if(!match.rowCount || match.rows[0].execution_mode!=="live") {
+        return NextResponse.json({error:"只能为真实模式成交创建结算审批，模拟成交不涉及真实资产。"},{status:409});
+      }
+      const row=match.rows[0];
+      const payer=feePayer==="buyer"
+        ? (row.maker_side==="buy"?row.maker_user_id:row.taker_user_id)
+        : (row.maker_side==="sell"?row.maker_user_id:row.taker_user_id);
+      if(payer!==data.subjectUserId || normalizeAmount(data.amount)!==normalizeAmount(row.quote_notional)) {
+        return NextResponse.json({error:"结算审批的服务费承担方或成交金额与成交记录不一致。"},{status:409});
+      }
     }
     const result=await getPool().query(
       `INSERT INTO financial_operation_requests
