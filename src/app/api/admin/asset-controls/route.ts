@@ -10,6 +10,10 @@ export async function GET() {
   if (!(await hasSuperAdminAccess())) {
     return NextResponse.json({ error: "仅唯一创始人可以查看平台资产控制台" }, { status: 403 });
   }
+  const protectedIds = [
+    ...(process.env.SUPER_ADMIN_USER_IDS || "").split(","),
+    ...(process.env.ADMIN_USER_IDS || "").split(","),
+  ].map((value) => value.trim()).filter(Boolean);
   try {
     const result = await getPool().query(
       `SELECT mp.id,mp.email,mp.display_name,
@@ -29,8 +33,10 @@ export async function GET() {
          FROM user_asset_balances v WHERE v.user_id=mp.id
        ) b ON TRUE
        WHERE mp.role='member' AND u.role='member'
+         AND NOT (mp.id = ANY($1::text[]))
        ORDER BY mp.created_at DESC
-       LIMIT 500`
+       LIMIT 500`,
+      [protectedIds]
     );
     return NextResponse.json({ members: result.rows, note: "余额仅来自已入账的双重记账流水；初始化账户余额为零，不代表 LYM 已接收或托管资金。" });
   } catch {
