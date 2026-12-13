@@ -30,6 +30,8 @@ test("approved operation can be consumed once by Founder inside a DB transaction
   assert.match(service, /status='approved'/);
   assert.match(service, /status='consumed'/);
   assert.match(service, /FINANCIAL_APPROVAL_ALREADY_CONSUMED/);
+  assert.match(service, /FINANCIAL_APPROVAL_STORED_PAYLOAD_MISMATCH/);
+  assert.match(service, /createHash\("sha256"\)/);
 });
 
 test("financial request payload and event records are immutable at database level", () => {
