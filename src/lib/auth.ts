@@ -18,7 +18,7 @@ const authBaseURL = process.env.BETTER_AUTH_URL || (process.env.VERCEL_ENV === "
   : process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : undefined);
 const trustedAuthOrigins = [
   authBaseURL,
-  "https://lym-global-trading-system.vercel.app",
+  "https://lym-global-trading-system-li6902381-8583.vercel.app",
   ...(process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? ["https://" + process.env.VERCEL_URL] : []),
   ...(process.env.NODE_ENV !== "production" ? ["http://localhost:3000"] : []),
 ].filter((origin): origin is string => Boolean(origin));
