@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   const holdersUrl = new URL("https://data-api.polymarket.com/holders");
   holdersUrl.searchParams.set("market", conditionId); holdersUrl.searchParams.set("limit", "20");
   const [tradesResult, holdersResult] = await Promise.allSettled([
-    fetch(tradesUrl, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } }),
+    fetch(tradesUrl, { next: { revalidate: 30 }, signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } }),
     fetch(holdersUrl, { cache: "no-store", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } })
   ]);
   let trades: unknown[] | null = null, holders: unknown[] | null = null;
