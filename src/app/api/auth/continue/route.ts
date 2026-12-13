@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const { role } = await resolveAccountRole(session.user.id);
-    const destination = role === "founder" ? "/admin" : role === "ai_manager" ? "/ai-management" : role === "admin" ? "/admin" : "/dashboard";
+    const destination = role === "founder" ? "/admin" : role === "ai_manager" ? "/ai-management" : role === "admin" ? "/dashboard" : "/dashboard";
     return NextResponse.redirect(new URL(destination, request.url));
   } catch {
     // Fail closed to the ordinary workspace; /admin independently checks authorization.
