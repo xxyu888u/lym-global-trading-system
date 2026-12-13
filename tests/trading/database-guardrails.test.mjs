@@ -26,6 +26,9 @@ test("database matching guard enforces two-party, non-self, risk-approved paper 
   assert.match(migration, /LYM_MATCH_RISK_APPROVAL_MISSING/);
   assert.match(migration, /maker\.execution_mode <> 'paper' OR taker\.execution_mode <> 'paper'/);
   assert.match(migration, /LYM_MATCH_EXCEEDS_REMAINING_ORDER/);
+  assert.match(migration, /LYM_ORDER_MUST_START_BEFORE_RISK_APPROVAL/);
+  assert.match(migration, /LYM_RISK_DECISION_REQUIRES_PENDING_ORDER/);
+  assert.match(migration, /trade_risk_decisions_order_once_idx/);
   assert.match(migration, /fee_payer_policy IN \('buyer','seller','split','unassigned'\)/);
 });
 
@@ -37,6 +40,8 @@ test("risk case reads exclude ordinary admins", () => {
 test("public trading API is authenticated and paper-only", () => {
   assert.match(paperApi, /auth\.api\.getSession/);
   assert.match(paperApi, /submitPaperLimitOrder/);
+  assert.match(paperApi, /export async function GET/);
+  assert.match(paperApi, /export async function DELETE/);
   assert.match(paperApi, /模拟撮合/);
   assert.match(paperService, /execution_mode/);
   assert.match(paperService, /'paper'/);
