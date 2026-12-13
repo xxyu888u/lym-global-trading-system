@@ -56,6 +56,8 @@ test("Founder execution consumes an exact approval and posts balanced ledger ent
   assert.match(executeRoute, /COMMIT/);
   assert.match(executeRoute, /ROLLBACK/);
   assert.match(executeRoute, /asset_operation_executions/);
+  assert.match(executeRoute, /withdrawalExecutionReference/);
+  assert.match(executeRoute, /WITHDRAWAL_ALREADY_RELEASED/);
   assert.match(executeRoute, /externalRailExecuted: false/);
   assert.match(ledger, /LEDGER_TRANSACTION_NOT_BALANCED/);
   assert.match(ledger, /AMOUNT_EXCEEDS_ASSET_PRECISION/);
@@ -77,6 +79,8 @@ test("ledger database protections are append-only, balanced, frozen-account and 
   assert.match(assetMigration, /LYM_INSUFFICIENT_ASSET_BALANCE/);
   assert.match(ledgerMigration, /LYM_ASSET_OPERATION_EXECUTIONS_APPEND_ONLY/);
   assert.match(ledgerMigration, /LYM_TRADE_SETTLEMENT_EXECUTIONS_APPEND_ONLY/);
+  assert.match(ledgerMigration, /asset_withdrawal_releases/);
+  assert.match(ledgerMigration, /LYM_NEGATIVE_SYSTEM_RESERVE/);
   assert.match(ledgerMigration, /FOR UPDATE OF a/);
 });
 
