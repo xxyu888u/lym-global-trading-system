@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-const baseUrl = "https://lym-global-trading-system-li6902381-8583.vercel.app";
+const baseUrl = "https://lym-global-trading-system.vercel.app";
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   return [
