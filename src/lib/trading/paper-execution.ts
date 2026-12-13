@@ -69,7 +69,7 @@ export async function submitPaperLimitOrder(userId: string, input: PaperOrderInp
     if (account.rows[0]?.live_trading_enabled) throw new Error("LIVE_TRADING_MUST_REMAIN_DISABLED");
 
     const prior = await client.query(
-      "SELECT id,status,quantity::text,limit_price::text,side FROM trade_orders WHERE idempotency_key=$1",
+      "SELECT id,user_id,status,quantity::text,limit_price::text,side FROM trade_orders WHERE idempotency_key=$1",
       [input.idempotencyKey]
     );
     if (prior.rowCount) {
