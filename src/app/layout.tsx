@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-const siteUrl = "https://lym-global-trading-system.vercel.app";
+const siteUrl = "https://lym-global-trading-system-li6902381-8583.vercel.app";
 const siteDescription = "LYM 全球数字平台，提供品牌展示、广告合作、会员服务与公开市场数据工具。";
 
 export const metadata: Metadata = {
