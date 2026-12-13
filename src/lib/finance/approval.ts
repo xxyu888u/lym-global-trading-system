@@ -1,5 +1,19 @@
 import type { PoolClient } from "pg";
+import { createHash } from "node:crypto";
 import { getUniqueFounderUserId } from "@/lib/admin-auth";
+
+function normalizeAmount(value: string): string {
+  const [whole, fraction = ""] = value.split(".");
+  const trimmed = fraction.replace(/0+$/, "");
+  return trimmed ? whole + "." + trimmed : whole;
+}
+
+function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  const object = value as Record<string, unknown>;
+  return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + canonical(object[key])).join(",") + "}";
+}
 
 export type ApprovedFinancialOperation = {
   id: string;
@@ -42,7 +56,7 @@ export async function consumeFounderApprovedFinancialOperation(
 
   const selected = await client.query(
     `SELECT id,operation_type,asset_code,amount::text,subject_user_id,
-            beneficiary_snapshot,operation_payload,payload_sha256,
+            beneficiary_snapshot,operation_payload,payload_sha256,evidence_reference,
             status,approver_user_id,expires_at
        FROM financial_operation_requests
       WHERE id=$1
@@ -54,6 +68,16 @@ export async function consumeFounderApprovedFinancialOperation(
   if (row.status !== "approved") throw new Error("FINANCIAL_APPROVAL_NOT_APPROVED");
   if (row.approver_user_id !== founderId) throw new Error("FINANCIAL_APPROVER_NOT_FOUNDER");
   if (row.payload_sha256 !== input.expectedPayloadSha256) throw new Error("FINANCIAL_APPROVAL_PAYLOAD_MISMATCH");
+  const recomputedHash = createHash("sha256").update(canonical({
+    operationType: row.operation_type,
+    assetCode: row.asset_code,
+    amount: normalizeAmount(row.amount),
+    subjectUserId: row.subject_user_id,
+    beneficiarySnapshot: row.beneficiary_snapshot,
+    operationPayload: row.operation_payload,
+    evidenceReference: row.evidence_reference,
+  })).digest("hex");
+  if (recomputedHash !== row.payload_sha256) throw new Error("FINANCIAL_APPROVAL_STORED_PAYLOAD_MISMATCH");
   if (new Date(row.expires_at).getTime() <= Date.now()) throw new Error("FINANCIAL_APPROVAL_EXPIRED");
 
   const consumed = await client.query(
