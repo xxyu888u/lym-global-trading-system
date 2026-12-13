@@ -1,0 +1,150 @@
+import { NextRequest, NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { auth } from "@/lib/auth";
+import { getPool } from "@/lib/db";
+import { getUniqueFounderUserId, hasAIManagerAccess, hasSuperAdminAccess } from "@/lib/admin-auth";
+
+export const runtime = "nodejs";
+
+const amountSchema = z.string()
+  .regex(/^(?:0|[1-9][0-9]{0,19})(?:\\.[0-9]{1,18})?$/)
+  .refine((value) => /[1-9]/.test(value), "金额必须大于零");
+
+const createSchema = z.object({
+  requestKey: z.string().min(12).max(160),
+  operationType: z.enum(["deposit_credit","withdrawal","internal_transfer","fee_adjustment","refund","custody_release","settlement"]),
+  assetCode: z.string().regex(/^[A-Z0-9]{2,24}$/),
+  amount: amountSchema,
+  subjectUserId: z.string().min(1).max(128),
+  beneficiarySnapshot: z.record(z.string(), z.unknown()).default({}),
+  operationPayload: z.record(z.string(), z.unknown()),
+  evidenceReference: z.string().trim().min(8).max(255),
+}).strict();
+
+const decisionSchema = z.object({
+  requestId: z.string().uuid(),
+  decision: z.enum(["approved","rejected"]),
+  note: z.string().trim().min(10).max(2000),
+}).strict();
+
+function canonical(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  const object = value as Record<string, unknown>;
+  return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + canonical(object[key])).join(",") + "}";
+}
+
+export async function GET() {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return NextResponse.json({ error:"请先登录。" },{status:401});
+  const founder = await hasSuperAdminAccess();
+  const ai = founder ? false : await hasAIManagerAccess();
+  if (!founder && !ai) return NextResponse.json({ error:"无权查看资金审批记录。" },{status:403});
+  try {
+    const result = founder
+      ? await getPool().query(
+          `SELECT id,request_key,requester_user_id,operation_type,asset_code,amount::text,
+                  subject_user_id,beneficiary_snapshot,evidence_reference,status,approver_user_id,
+                  decision_note,requested_at,decided_at,expires_at,consumed_at,execution_reference
+             FROM financial_operation_requests ORDER BY requested_at DESC LIMIT 200`)
+      : await getPool().query(
+          `SELECT id,request_key,requester_user_id,operation_type,asset_code,amount::text,
+                  subject_user_id,beneficiary_snapshot,evidence_reference,status,approver_user_id,
+                  decision_note,requested_at,decided_at,expires_at,consumed_at,execution_reference
+             FROM financial_operation_requests WHERE requester_user_id=$1 ORDER BY requested_at DESC LIMIT 100`,
+          [session.user.id]);
+    return NextResponse.json({ requests:result.rows, liveExecutionEnabled:false });
+  } catch {
+    return NextResponse.json({ error:"资金审批服务暂时不可用。" },{status:503});
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.user?.id) return NextResponse.json({ error:"请先登录。" },{status:401});
+  const isFounder = await hasSuperAdminAccess();
+  const isAi = isFounder ? false : await hasAIManagerAccess();
+  if (isFounder || (!isAi && session.user.role !== "member")) {
+    return NextResponse.json({ error:"该身份不能提交此类资金操作申请。" },{status:403});
+  }
+  const raw = await request.text();
+  if (raw.length > 16000) return NextResponse.json({error:"请求体过大。"},{status:413});
+  let body: unknown;
+  try { body=JSON.parse(raw); } catch { return NextResponse.json({error:"请求格式无效。"},{status:400}); }
+  const parsed=createSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({error:"申请字段无效。",details:parsed.error.flatten()},{status:400});
+  const data=parsed.data;
+  const founderId=getUniqueFounderUserId();
+  if (!founderId || founderId===session.user.id) return NextResponse.json({error:"创始人审批身份未正确配置；申请已拒绝。"},{status:503});
+  const normalized = {
+    operationType:data.operationType, assetCode:data.assetCode, amount:data.amount,
+    subjectUserId:data.subjectUserId, beneficiarySnapshot:data.beneficiarySnapshot,
+    operationPayload:data.operationPayload, evidenceReference:data.evidenceReference,
+  };
+  const payloadHash=createHash("sha256").update(canonical(normalized)).digest("hex");
+  const expiresAt=new Date(Date.now()+24*60*60*1000);
+  try {
+    const subject=await getPool().query(
+      `SELECT id FROM "user" WHERE id=$1 AND status='active'`,
+      [data.subjectUserId]);
+    if (!subject.rowCount) return NextResponse.json({error:"资金所属账号不存在或未激活。"},{status:404});
+    const result=await getPool().query(
+      `INSERT INTO financial_operation_requests
+        (request_key,requester_user_id,operation_type,asset_code,amount,subject_user_id,
+         beneficiary_snapshot,operation_payload,payload_sha256,evidence_reference,expires_at)
+       VALUES($1,$2,$3,$4,$5::numeric,$6,$7::jsonb,$8::jsonb,$9,$10,$11)
+       ON CONFLICT(request_key) DO NOTHING
+       RETURNING id,status,request_key,payload_sha256,requested_at,expires_at`,
+      [data.requestKey,session.user.id,data.operationType,data.assetCode,data.amount,data.subjectUserId,
+       JSON.stringify(data.beneficiarySnapshot),JSON.stringify(data.operationPayload),payloadHash,data.evidenceReference,expiresAt.toISOString()]);
+    if (!result.rowCount) {
+      const prior=await getPool().query(
+        "SELECT id,requester_user_id,payload_sha256,status FROM financial_operation_requests WHERE request_key=$1",
+        [data.requestKey]);
+      if (!prior.rowCount || prior.rows[0].requester_user_id!==session.user.id || prior.rows[0].payload_sha256!==payloadHash) {
+        return NextResponse.json({error:"申请幂等键冲突。"},{status:409});
+      }
+      return NextResponse.json({ok:true,duplicate:true,request:prior.rows[0],fundsMoved:false},{status:200});
+    }
+    return NextResponse.json({ok:true,request:result.rows[0],fundsMoved:false,note:"申请已提交，尚未发生充值、扣款、转账、提现或结算；等待创始人审批。"},{status:201});
+  } catch {
+    return NextResponse.json({error:"资金审批服务暂时不可用。"},{status:503});
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!(await hasSuperAdminAccess())) return NextResponse.json({error:"仅唯一创始人可以审批资金操作。"},{status:403});
+  const session=await auth.api.getSession({headers:await headers()});
+  if (!session?.user?.id) return NextResponse.json({error:"请先登录。"},{status:401});
+  const raw=await request.text();
+  if (raw.length>8192) return NextResponse.json({error:"请求体过大。"},{status:413});
+  let body:unknown;
+  try {body=JSON.parse(raw);} catch {return NextResponse.json({error:"请求格式无效。"},{status:400});}
+  const parsed=decisionSchema.safeParse(body);
+  if(!parsed.success) return NextResponse.json({error:"审批字段无效。",details:parsed.error.flatten()},{status:400});
+  const client=await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    const selected=await client.query(
+      "SELECT id,requester_user_id,status,expires_at FROM financial_operation_requests WHERE id=$1 FOR UPDATE",
+      [parsed.data.requestId]);
+    if(!selected.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"申请不存在。"},{status:404});}
+    const row=selected.rows[0];
+    if(row.requester_user_id===session.user.id){await client.query("ROLLBACK");return NextResponse.json({error:"创始人不能审批自己提交的申请。"},{status:403});}
+    if(row.status!=="pending"){await client.query("ROLLBACK");return NextResponse.json({error:"申请已处理，不能重复审批。"},{status:409});}
+    if(new Date(row.expires_at).getTime()<=Date.now()){await client.query("ROLLBACK");return NextResponse.json({error:"申请已过期。"},{status:409});}
+    const updated=await client.query(
+      `UPDATE financial_operation_requests
+          SET status=$1,approver_user_id=$2,decision_note=$3,decided_at=now()
+        WHERE id=$4 AND status='pending'
+        RETURNING id,status,approver_user_id,decided_at,decision_note`,
+      [parsed.data.decision,session.user.id,parsed.data.note,parsed.data.requestId]);
+    await client.query("COMMIT");
+    return NextResponse.json({ok:true,request:updated.rows[0],fundsMoved:false,note:"审批记录已保存；审批本身不会移动资金。"});
+  } catch {
+    await client.query("ROLLBACK").catch(()=>undefined);
+    return NextResponse.json({error:"资金审批服务暂时不可用。"},{status:503});
+  } finally {client.release();}
+}
